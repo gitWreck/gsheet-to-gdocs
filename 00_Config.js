@@ -1,0 +1,82 @@
+/**
+ * GSheet to GDocs Student Table Sync
+ *
+ * Apps Script setup:
+ * 1. Open the Google Sheet.
+ * 2. Go to Extensions > Apps Script.
+ * 3. Create script files matching these local files, then paste each file's code.
+ * 4. Confirm CONFIG.DOC_ID and CONFIG.SHEET_NAME.
+ * 5. Add these marker lines in the Google Doc:
+ *      {{STUDENT_TABLE_START}}
+ *      {{STUDENT_TABLE_END}}
+ * 6. Run syncStudentTableToDoc() once and authorize.
+ * 7. Reload the Sheet and use GDocs Sync menu.
+ *
+ * Docs refresh note: Google Docs is not live like a webpage. If already open,
+ * refresh/reopen the Doc after sync to see latest output.
+ */
+
+const CONFIG = {
+  SHEET_NAME: 'MY 2025, 1st Sem AY 2025-2026, ProsCands 1252',
+  DOC_ID: '1ROgEu5APjgZ7k5hxqcsM3WvWMwM_nRic_XMB0ntbTGI',
+  START_MARKER: '{{STUDENT_TABLE_START}}',
+  END_MARKER: '{{STUDENT_TABLE_END}}',
+  OUTPUT_FORMAT: 'EMCEE_SCRIPT', // Use 'EMCEE_SCRIPT' or 'RAW_TABLE'.
+
+  INCLUDE_LAST_UPDATED: false,
+  INCLUDE_EMPTY_MESSAGE: true,
+  TIMEZONE: 'Asia/Manila',
+  TEXT_COLOR: '#000000',
+  TITLE_CASE_STUDENT_NAMES_DEFAULT: false,
+  TITLE_CASE_ADVISER_NAMES_DEFAULT: false,
+
+  EMCEE_FONT_FAMILY: 'Palatino',
+  EMCEE_FONT_SIZE: 15,
+  EMCEE_NUMBER_COLUMN_WIDTH: 36,
+  EMCEE_NAME_COLUMN_WIDTH: 432,
+  EMCEE_COLUMNS: {
+    NUMBER: 'No.',
+    TERM: 'Term',
+    DEGREE: 'Degree',
+    FULLNAME: 'Fullname',
+    STREAM: 'Stream',
+    ADVISER: 'Academic/Registration Adviser',
+    CO_ADVISER: 'Co-adviser(s)',
+    HONOR: 'With Latin Honor/Faculty Award for Academic Excellence',
+    ATTENDANCE_STATUS: ['Attendance Status', 'Attendance', 'Not Attending'],
+    STREAM_COLOR: ['Stream Text Color', 'Stream Color'],
+    SHOW_STREAM_COLOR: ['Show Stream Color', 'Color Stream', 'Teal Stream']
+  },
+  NOT_ATTENDING_VALUES: ['not attending', 'no', 'false', 'n', 'absent'],
+  NOT_ATTENDING_TEXT_COLOR: '#ff0000',
+  DEFAULT_STREAM_TEXT_COLOR: '#008080',
+  INCLUDE_STUDENT_DETAIL_LINES: true,
+  INCLUDE_ADVISER_LINE: true,
+  INCLUDE_STREAM_LINE: false,
+  INCLUDE_HONOR_LINE: false,
+  INCLUDE_CO_ADVISER_LINE: false,
+
+  DEFAULT_HEADERS: [
+    'Term/Year of Graduation Per Degree Program',
+    'Term',
+    'Degree',
+    'Student No',
+    'Fullname',
+    'Email add',
+    'Stream',
+    'Academic/Registration Adviser',
+    'Co-adviser(s)',
+    'Gender',
+    'With Latin Honor/Faculty Award for Academic Excellence',
+    'Link to Sablay Photo',
+    'Attendance Status',
+    'Show Stream Color',
+    'Stream Text Color'
+  ],
+
+  FONT_FAMILY: 'Arial',
+  HEADER_FONT_SIZE: 10,
+  BODY_FONT_SIZE: 9,
+  HEADER_BACKGROUND: '#eeeeee',
+  TIME_TRIGGER_MINUTES: 5
+};

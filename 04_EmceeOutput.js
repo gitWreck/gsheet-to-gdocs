@@ -1,0 +1,286 @@
+function insertEmceeScriptTable_(body, insertIndex, rows) {
+  const groups = buildEmceeGroups_(rows);
+
+  if (!groups.length) {
+    const emptyParagraph = body.insertParagraph(insertIndex++, 'No student records found.');
+    emptyParagraph
+      .setFontFamily(CONFIG.EMCEE_FONT_FAMILY)
+      .setFontSize(CONFIG.EMCEE_FONT_SIZE)
+      .setForegroundColor(CONFIG.TEXT_COLOR)
+      .setItalic(true);
+    return insertIndex;
+  }
+
+  let autoStudentNumber = 1;
+
+  groups.forEach(function(termGroup) {
+    insertIndex = insertEmceeHeading_(
+      body,
+      insertIndex,
+      termGroup.term + ' (' + termGroup.count + ')',
+      {
+        bold: true,
+        italic: false,
+        alignment: DocumentApp.HorizontalAlignment.CENTER
+      }
+    );
+
+    termGroup.degrees.forEach(function(degreeGroup) {
+      insertIndex = insertEmceeHeading_(
+        body,
+        insertIndex,
+        degreeGroup.degree + ' (' + degreeGroup.students.length + ')',
+        {
+          bold: true,
+          italic: true,
+          alignment: DocumentApp.HorizontalAlignment.LEFT
+        }
+      );
+
+      const table = body.insertTable(insertIndex++);
+      const seedRow = table.appendTableRow();
+      seedRow.appendTableCell('');
+      seedRow.appendTableCell('');
+
+      degreeGroup.students.forEach(function(student) {
+        const studentNumber = student.number || autoStudentNumber;
+        appendStudentEmceeRow_(table, studentNumber, student);
+        autoStudentNumber++;
+      });
+
+      table.getRow(0).removeFromParent();
+      insertIndex = insertEmceeSpacer_(body, insertIndex);
+    });
+
+    insertIndex = insertEmceeSpacer_(body, insertIndex);
+  });
+
+  return insertIndex;
+}
+
+function buildEmceeGroups_(rows) {
+  if (!rows || rows.length < 2) {
+    return [];
+  }
+
+  const headers = rows[0];
+  const headerMap = getHeaderMap_(headers);
+  const termGroups = [];
+  const termLookup = {};
+
+  rows.slice(1).forEach(function(row) {
+    const fullname = getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.FULLNAME);
+    if (!fullname) {
+      return;
+    }
+
+    const term = getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.TERM);
+    const degree = getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.DEGREE);
+    if (!term || !degree) {
+      return;
+    }
+
+    const termKey = normalizeKey_(term);
+    const degreeKey = normalizeKey_(degree);
+
+    if (!termLookup[termKey]) {
+      termLookup[termKey] = {
+        term: term,
+        count: 0,
+        degrees: [],
+        degreeLookup: {}
+      };
+      termGroups.push(termLookup[termKey]);
+    }
+
+    const termGroup = termLookup[termKey];
+    if (!termGroup.degreeLookup[degreeKey]) {
+      termGroup.degreeLookup[degreeKey] = {
+        degree: degree,
+        students: []
+      };
+      termGroup.degrees.push(termGroup.degreeLookup[degreeKey]);
+    }
+
+    termGroup.degreeLookup[degreeKey].students.push({
+      number: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.NUMBER),
+      lines: buildEmceeStudentLines_(row, headerMap),
+      textColor: getStudentTextColor_(row, headerMap)
+    });
+    termGroup.count++;
+  });
+
+  return termGroups;
+}
+
+function buildEmceeStudentLines_(row, headerMap) {
+  const columns = CONFIG.EMCEE_COLUMNS;
+  const lines = [];
+  let fullname = getValueByHeader_(row, headerMap, columns.FULLNAME);
+  const stream = getValueByHeader_(row, headerMap, columns.STREAM);
+  const honor = getValueByHeader_(row, headerMap, columns.HONOR);
+  let adviser = getValueByHeader_(row, headerMap, columns.ADVISER);
+  const coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
+  const streamColor = getStreamTextColor_(row, headerMap);
+
+  if (isTitleCaseStudentNamesEnabled_()) {
+    fullname = toSmartTitleCaseName_(fullname);
+  }
+
+  if (isTitleCaseAdviserNamesEnabled_()) {
+    adviser = toSmartTitleCaseName_(adviser);
+  }
+
+  if (fullname) {
+    lines.push(createStudentLine_(fullname));
+  }
+
+  if (!CONFIG.INCLUDE_STUDENT_DETAIL_LINES) {
+    return lines.length ? lines : [''];
+  }
+
+  if ((CONFIG.INCLUDE_STREAM_LINE || streamColor) && stream) {
+    lines.push(createStudentLine_(stream, streamColor));
+  }
+
+  if (CONFIG.INCLUDE_HONOR_LINE && honor) {
+    lines.push(createStudentLine_(/^recipient/i.test(honor) ? honor : 'Recipient, ' + honor));
+  }
+
+  if (CONFIG.INCLUDE_ADVISER_LINE && adviser) {
+    lines.push(createStudentLine_('Adviser: ' + adviser));
+  }
+
+  if (CONFIG.INCLUDE_CO_ADVISER_LINE && coAdviser) {
+    lines.push(createStudentLine_('Co-Adviser: ' + coAdviser));
+  }
+
+  return lines.length ? lines : [''];
+}
+
+function createStudentLine_(text, color) {
+  return {
+    text: text,
+    color: color || ''
+  };
+}
+
+function getStudentTextColor_(row, headerMap) {
+  const status = getValueByConfiguredHeader_(
+    row,
+    headerMap,
+    CONFIG.EMCEE_COLUMNS.ATTENDANCE_STATUS
+  );
+
+  if (isNotAttendingStatus_(status)) {
+    return CONFIG.NOT_ATTENDING_TEXT_COLOR;
+  }
+
+  return '';
+}
+
+function getStreamTextColor_(row, headerMap) {
+  const explicitColor = getValueByConfiguredHeader_(
+    row,
+    headerMap,
+    CONFIG.EMCEE_COLUMNS.STREAM_COLOR
+  );
+  if (explicitColor) {
+    return normalizeColorValue_(explicitColor);
+  }
+
+  const showStreamColor = getValueByConfiguredHeader_(
+    row,
+    headerMap,
+    CONFIG.EMCEE_COLUMNS.SHOW_STREAM_COLOR
+  );
+  if (isTruthyMarker_(showStreamColor)) {
+    return CONFIG.DEFAULT_STREAM_TEXT_COLOR;
+  }
+
+  return '';
+}
+
+function isNotAttendingStatus_(value) {
+  const normalized = normalizeKey_(value);
+  if (!normalized) {
+    return false;
+  }
+
+  return CONFIG.NOT_ATTENDING_VALUES.some(function(status) {
+    return normalized === normalizeKey_(status);
+  });
+}
+
+function insertEmceeHeading_(body, insertIndex, text, options) {
+  const paragraph = body.insertParagraph(insertIndex++, text);
+  paragraph
+    .setFontFamily(CONFIG.EMCEE_FONT_FAMILY)
+    .setFontSize(CONFIG.EMCEE_FONT_SIZE)
+    .setForegroundColor(CONFIG.TEXT_COLOR)
+    .setBold(Boolean(options.bold))
+    .setItalic(Boolean(options.italic))
+    .setAlignment(options.alignment);
+
+  return insertIndex;
+}
+
+function insertEmceeSpacer_(body, insertIndex) {
+  const paragraph = body.insertParagraph(insertIndex++, '');
+  paragraph
+    .setFontFamily(CONFIG.EMCEE_FONT_FAMILY)
+    .setFontSize(CONFIG.EMCEE_FONT_SIZE)
+    .setForegroundColor(CONFIG.TEXT_COLOR);
+
+  return insertIndex;
+}
+
+function appendStudentEmceeRow_(table, number, student) {
+  const row = table.appendTableRow();
+  const numberCell = row.appendTableCell(String(number));
+  const lineTexts = student.lines.map(function(line) {
+    return getStudentLineText_(line);
+  });
+  const nameCell = row.appendTableCell(lineTexts.join('\n'));
+
+  setCellWidth_(numberCell, CONFIG.EMCEE_NUMBER_COLUMN_WIDTH);
+  setCellWidth_(nameCell, CONFIG.EMCEE_NAME_COLUMN_WIDTH);
+
+  styleEmceeCell_(numberCell, {
+    bold: false,
+    italic: false,
+    alignment: DocumentApp.HorizontalAlignment.CENTER
+  });
+  styleEmceeCell_(nameCell, {
+    bold: false,
+    italic: false,
+    alignment: DocumentApp.HorizontalAlignment.LEFT,
+    textColor: student.textColor || CONFIG.TEXT_COLOR
+  });
+  applyStudentLineColors_(nameCell, student.lines, student.textColor);
+}
+
+function getStudentLineText_(line) {
+  if (typeof line === 'string') {
+    return line;
+  }
+
+  return line.text || '';
+}
+
+function applyStudentLineColors_(cell, lines, baseColor) {
+  const text = cell.editAsText();
+  let start = 0;
+
+  lines.forEach(function(line) {
+    const lineText = getStudentLineText_(line);
+    const end = start + lineText.length - 1;
+    const color = (typeof line === 'string' ? '' : line.color) || baseColor || CONFIG.TEXT_COLOR;
+
+    if (lineText && end >= start) {
+      text.setForegroundColor(start, end, color);
+    }
+
+    start += lineText.length + 1;
+  });
+}
