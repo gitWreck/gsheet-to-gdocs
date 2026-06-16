@@ -1,4 +1,5 @@
-function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows) {
+function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows, context, options) {
+  options = options || {};
   let section = getMarkerSection_(body, startMarker, endMarker);
 
   if (!section || section.startIndex >= section.endIndex) {
@@ -8,6 +9,15 @@ function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows) {
 
   if (!section || section.startIndex >= section.endIndex) {
     throw new Error('Could not create a valid marker section in the Google Docs file.');
+  }
+
+  if (
+    !options.forceRebuild &&
+    CONFIG.OUTPUT_FORMAT === 'EMCEE_SCRIPT' &&
+    (options.forcePatch || CONFIG.SYNC_MODE === 'PATCH_BY_SYNC_ID') &&
+    patchEmceeScriptBySyncId_(body, section, rows, context)
+  ) {
+    return;
   }
 
   for (let i = section.endIndex - 1; i > section.startIndex; i--) {
@@ -27,6 +37,7 @@ function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows) {
   }
 
   body.insertParagraph(insertIndex, '');
+  logAction_('SYNC_REBUILD', context, 'Generated output was rebuilt.');
 }
 
 function insertLastUpdated_(body, insertIndex) {

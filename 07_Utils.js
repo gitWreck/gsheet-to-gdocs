@@ -118,7 +118,7 @@ function setBooleanProperty_(key, value) {
 }
 
 function toSmartTitleCaseName_(value) {
-  return String(value || '')
+  const titleCased = String(value || '')
     .split(/(\s+)/)
     .map(function(part) {
       if (/^\s+$/.test(part)) {
@@ -128,33 +128,64 @@ function toSmartTitleCaseName_(value) {
       return titleCaseNameToken_(part);
     })
     .join('');
+
+  return fixNameSuffixes_(titleCased);
 }
 
 function titleCaseNameToken_(token) {
-  const suffixes = {
-    'jr.': 'Jr.',
-    'sr.': 'Sr.',
-    'ii': 'II',
-    'iii': 'III',
-    'iv': 'IV',
-    'v': 'V',
-    'vi': 'VI'
+  if (!token) {
+    return '';
+  }
+
+  const abbreviations = {
+    'asst.': 'Asst.',
+    'assoc.': 'Assoc.',
+    'prof.': 'Prof.',
+    'dr.': 'Dr.',
+    'engr.': 'Engr.',
+    'for.': 'For.',
+    'emer.': 'Emer.',
+    'univ.': 'Univ.',
+    'inst.': 'Inst.'
+  };
+  const lowercaseParticles = {
+    'de': true,
+    'del': true,
+    'dela': true,
+    'de la': true,
+    'da': true,
+    'das': true,
+    'dos': true,
+    'van': true,
+    'von': true
   };
   const normalized = token.toLowerCase();
 
-  if (suffixes[normalized]) {
-    return suffixes[normalized];
+  if (abbreviations[normalized]) {
+    return abbreviations[normalized];
   }
 
-  if (/^[A-Z]\.$/.test(token) || /^[a-z]\.$/.test(token)) {
+  if (lowercaseParticles[normalized]) {
+    return normalized;
+  }
+
+  if (/^[a-z]\.$/i.test(token)) {
     return token.charAt(0).toUpperCase() + '.';
   }
 
   return token
-    .split(/([-'/])/)
+    .split(/([-'/().,])/)
     .map(function(part) {
-      if (/[-'/]/.test(part) || part === '') {
+      if (/[-'/().,]/.test(part) || part === '') {
         return part;
+      }
+
+      const normalizedPart = part.toLowerCase();
+      if (abbreviations[normalizedPart]) {
+        return abbreviations[normalizedPart];
+      }
+      if (/^[a-z]$/i.test(part)) {
+        return part.toUpperCase();
       }
 
       const lower = part.toLowerCase();
@@ -163,10 +194,32 @@ function titleCaseNameToken_(token) {
     .join('');
 }
 
+function fixNameSuffixes_(value) {
+  return String(value || '')
+    .replace(/\bJr\b/g, 'Jr')
+    .replace(/\bSr\b/g, 'Sr')
+    .replace(/\bIi\b/g, 'II')
+    .replace(/\bIii\b/g, 'III')
+    .replace(/\bIv\b/g, 'IV')
+    .replace(/\bVi\b/g, 'VI');
+}
+
 function notifyUser_(message) {
   try {
     SpreadsheetApp.getActiveSpreadsheet().toast(message, 'GDocs Sync', 5);
   } catch (error) {
     Logger.log(message);
   }
+}
+
+function getRequestedSyncMode_(options) {
+  if (options && options.forceRebuild) {
+    return 'REBUILD';
+  }
+
+  if (options && options.forcePatch) {
+    return 'PATCH_BY_SYNC_ID';
+  }
+
+  return CONFIG.SYNC_MODE;
 }

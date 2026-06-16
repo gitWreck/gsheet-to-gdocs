@@ -103,6 +103,7 @@ function buildEmceeGroups_(rows) {
     }
 
     termGroup.degreeLookup[degreeKey].students.push({
+      syncId: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.SYNC_ID),
       number: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.NUMBER),
       lines: buildEmceeStudentLines_(row, headerMap),
       textColor: getStudentTextColor_(row, headerMap)
@@ -120,8 +121,13 @@ function buildEmceeStudentLines_(row, headerMap) {
   const stream = getValueByHeader_(row, headerMap, columns.STREAM);
   const honor = getValueByHeader_(row, headerMap, columns.HONOR);
   let adviser = getValueByHeader_(row, headerMap, columns.ADVISER);
-  const coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
+  let coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
+  const syncId = getValueByHeader_(row, headerMap, columns.SYNC_ID);
+
+  if (syncId) {
+    lines.push(createStudentLine_(getSyncIdMarker_(syncId), '', false, true));
+  }
 
   if (isTitleCaseStudentNamesEnabled_()) {
     fullname = toSmartTitleCaseName_(fullname);
@@ -129,6 +135,7 @@ function buildEmceeStudentLines_(row, headerMap) {
 
   if (isTitleCaseAdviserNamesEnabled_()) {
     adviser = toSmartTitleCaseName_(adviser);
+    coAdviser = toSmartTitleCaseName_(coAdviser);
   }
 
   if (fullname) {
@@ -144,7 +151,7 @@ function buildEmceeStudentLines_(row, headerMap) {
   }
 
   if (CONFIG.INCLUDE_HONOR_LINE && honor) {
-    lines.push(createStudentLine_(/^recipient/i.test(honor) ? honor : 'Recipient, ' + honor));
+    lines.push(createStudentLine_(honor, '', true));
   }
 
   if (CONFIG.INCLUDE_ADVISER_LINE && adviser) {
@@ -152,16 +159,18 @@ function buildEmceeStudentLines_(row, headerMap) {
   }
 
   if (CONFIG.INCLUDE_CO_ADVISER_LINE && coAdviser) {
-    lines.push(createStudentLine_('Co-Adviser: ' + coAdviser));
+    lines.push(createStudentLine_('Co-adviser: ' + coAdviser));
   }
 
   return lines.length ? lines : [''];
 }
 
-function createStudentLine_(text, color) {
+function createStudentLine_(text, color, italic, hidden) {
   return {
     text: text,
-    color: color || ''
+    color: color || '',
+    italic: Boolean(italic),
+    hidden: Boolean(hidden)
   };
 }
 
@@ -257,7 +266,7 @@ function appendStudentEmceeRow_(table, number, student) {
     alignment: DocumentApp.HorizontalAlignment.LEFT,
     textColor: student.textColor || CONFIG.TEXT_COLOR
   });
-  applyStudentLineColors_(nameCell, student.lines, student.textColor);
+  applyStudentLineStyles_(nameCell, student.lines, student.textColor);
 }
 
 function getStudentLineText_(line) {
@@ -268,7 +277,7 @@ function getStudentLineText_(line) {
   return line.text || '';
 }
 
-function applyStudentLineColors_(cell, lines, baseColor) {
+function applyStudentLineStyles_(cell, lines, baseColor) {
   const text = cell.editAsText();
   let start = 0;
 
@@ -276,9 +285,15 @@ function applyStudentLineColors_(cell, lines, baseColor) {
     const lineText = getStudentLineText_(line);
     const end = start + lineText.length - 1;
     const color = (typeof line === 'string' ? '' : line.color) || baseColor || CONFIG.TEXT_COLOR;
+    const italic = typeof line === 'string' ? false : Boolean(line.italic);
+    const hidden = typeof line === 'string' ? false : Boolean(line.hidden);
 
     if (lineText && end >= start) {
-      text.setForegroundColor(start, end, color);
+      text.setForegroundColor(start, end, hidden ? '#ffffff' : color);
+      text.setItalic(start, end, italic);
+      if (hidden) {
+        text.setFontSize(start, end, 1);
+      }
     }
 
     start += lineText.length + 1;
