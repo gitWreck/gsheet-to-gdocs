@@ -118,6 +118,8 @@ function buildEmceeStudentLines_(row, headerMap, degree) {
   const columns = CONFIG.EMCEE_COLUMNS;
   const lines = [];
   let fullname = getValueByHeader_(row, headerMap, columns.FULLNAME);
+  const rawFullname = fullname;
+  const phonetic = getValueByHeader_(row, headerMap, columns.PHONETIC);
   const stream = getValueByHeader_(row, headerMap, columns.STREAM);
   const honor = getValueByHeader_(row, headerMap, columns.HONOR);
   let adviser = getValueByHeader_(row, headerMap, columns.ADVISER);
@@ -141,6 +143,13 @@ function buildEmceeStudentLines_(row, headerMap, degree) {
 
   if (fullname) {
     lines.push(createStudentLine_(fullname));
+  }
+
+  if (isIncludePhoneticSpellingEnabled_() && phonetic) {
+    lines.push(createStudentLine_(
+      phonetic,
+      CONFIG.PHONETIC_TEXT_COLOR
+    ));
   }
 
   if (!CONFIG.INCLUDE_STUDENT_DETAIL_LINES) {
@@ -318,7 +327,7 @@ function applyStudentLineStyles_(cell, lines, baseColor) {
   lines.forEach(function(line) {
     const lineText = getStudentLineText_(line);
     const end = start + lineText.length - 1;
-    const color = (typeof line === 'string' ? '' : line.color) || baseColor || CONFIG.TEXT_COLOR;
+    const color = baseColor || (typeof line === 'string' ? '' : line.color) || CONFIG.TEXT_COLOR;
     const italic = typeof line === 'string' ? false : Boolean(line.italic);
     const hidden = typeof line === 'string' ? false : Boolean(line.hidden);
 

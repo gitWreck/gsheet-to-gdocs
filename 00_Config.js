@@ -34,6 +34,7 @@ const CONFIG = {
   TITLE_CASE_STUDENT_NAMES_DEFAULT: false,
   TITLE_CASE_ADVISER_NAMES_DEFAULT: false,
   HIDE_ASCF_CIF_ADVISERS_DEFAULT: false,
+  INCLUDE_PHONETIC_SPELLING_DEFAULT: false,
 
   EMCEE_FONT_FAMILY: 'Palatino',
   EMCEE_FONT_SIZE: 15,
@@ -45,6 +46,7 @@ const CONFIG = {
     TERM: 'Term',
     DEGREE: 'Degree',
     FULLNAME: 'Fullname',
+    PHONETIC: 'Phonetic spelling of names',
     STREAM: 'Stream',
     ADVISER: 'Academic/Registration Adviser',
     CO_ADVISER: 'Co-adviser(s)',
@@ -55,6 +57,7 @@ const CONFIG = {
   },
   NOT_ATTENDING_VALUES: ['not attending', 'no', 'false', 'n', 'absent'],
   NOT_ATTENDING_TEXT_COLOR: '#ff0000',
+  PHONETIC_TEXT_COLOR: '#38761d',
   HIDE_ADVISER_DEGREE_KEYWORDS: [
     'associate of science in forest',
     'associate of science in forestry',
@@ -77,6 +80,7 @@ const CONFIG = {
     'Degree',
     'Student No',
     'Fullname',
+    'Phonetic spelling of names',
     'Email add',
     'Stream',
     'Academic/Registration Adviser',

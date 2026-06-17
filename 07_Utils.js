@@ -111,6 +111,13 @@ function isHideAscfCifAdvisersEnabled_() {
   );
 }
 
+function isIncludePhoneticSpellingEnabled_() {
+  return getBooleanProperty_(
+    'INCLUDE_PHONETIC_SPELLING',
+    CONFIG.INCLUDE_PHONETIC_SPELLING_DEFAULT
+  );
+}
+
 function getBooleanProperty_(key, defaultValue) {
   const value = PropertiesService.getDocumentProperties().getProperty(key);
   if (value === null) {

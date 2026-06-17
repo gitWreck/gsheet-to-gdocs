@@ -5,7 +5,8 @@ function onOpen() {
     .addItem(getCheckedMenuLabel_('Adviser Names Title Case', isTitleCaseAdviserNamesEnabled_()), 'toggleTitleCaseAdviserNames');
   const displayMenu = SpreadsheetApp.getUi()
     .createMenu('Display Options')
-    .addItem(getCheckedMenuLabel_('Hide AScF/CIF Advisers', isHideAscfCifAdvisersEnabled_()), 'toggleHideAscfCifAdvisers');
+    .addItem(getCheckedMenuLabel_('Hide AScF/CIF Advisers', isHideAscfCifAdvisersEnabled_()), 'toggleHideAscfCifAdvisers')
+    .addItem(getCheckedMenuLabel_('Include Phonetic Spelling', isIncludePhoneticSpellingEnabled_()), 'toggleIncludePhoneticSpelling');
 
   SpreadsheetApp.getUi()
     .createMenu('GDocs Sync')
@@ -123,6 +124,15 @@ function toggleHideAscfCifAdvisers() {
     isHideAscfCifAdvisersEnabled_,
     'Hide AScF/CIF Advisers',
     'Hide AScF/CIF advisers'
+  );
+}
+
+function toggleIncludePhoneticSpelling() {
+  toggleBooleanSetting_(
+    'INCLUDE_PHONETIC_SPELLING',
+    isIncludePhoneticSpellingEnabled_,
+    'Include Phonetic Spelling',
+    'Include phonetic spelling'
   );
 }
 
