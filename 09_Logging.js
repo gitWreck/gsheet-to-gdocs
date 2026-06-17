@@ -27,7 +27,7 @@ function createSyncContext_(source, event) {
 function logAction_(action, context, details) {
   try {
     const sheet = getLogSheet_();
-    sheet.appendRow([
+    const row = [
       Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss'),
       action,
       context && context.source ? context.source : '',
@@ -37,7 +37,8 @@ function logAction_(action, context, details) {
       context && context.editedValue ? context.editedValue : '',
       context && context.user ? context.user : '',
       details || ''
-    ]);
+    ];
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length).setValues([row]);
   } catch (error) {
     Logger.log('Log failed: ' + error.message);
   }
@@ -52,7 +53,7 @@ function getLogSheet_() {
   }
 
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
+    sheet.getRange(1, 1, 1, 9).setValues([[
       'Timestamp',
       'Action',
       'Source',
@@ -62,7 +63,7 @@ function getLogSheet_() {
       'New Value',
       'User',
       'Details'
-    ]);
+    ]]);
   }
 
   return sheet;

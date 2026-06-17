@@ -104,6 +104,13 @@ function isTitleCaseAdviserNamesEnabled_() {
   );
 }
 
+function isHideAscfCifAdvisersEnabled_() {
+  return getBooleanProperty_(
+    'HIDE_ASCF_CIF_ADVISERS',
+    CONFIG.HIDE_ASCF_CIF_ADVISERS_DEFAULT
+  );
+}
+
 function getBooleanProperty_(key, defaultValue) {
   const value = PropertiesService.getDocumentProperties().getProperty(key);
   if (value === null) {
@@ -115,6 +122,10 @@ function getBooleanProperty_(key, defaultValue) {
 
 function setBooleanProperty_(key, value) {
   PropertiesService.getDocumentProperties().setProperty(key, value ? 'true' : 'false');
+}
+
+function formatOnOff_(value) {
+  return value ? 'ON' : 'OFF';
 }
 
 function toSmartTitleCaseName_(value) {

@@ -33,6 +33,7 @@ const CONFIG = {
   TEXT_COLOR: '#000000',
   TITLE_CASE_STUDENT_NAMES_DEFAULT: false,
   TITLE_CASE_ADVISER_NAMES_DEFAULT: false,
+  HIDE_ASCF_CIF_ADVISERS_DEFAULT: false,
 
   EMCEE_FONT_FAMILY: 'Palatino',
   EMCEE_FONT_SIZE: 15,
@@ -48,12 +49,20 @@ const CONFIG = {
     ADVISER: 'Academic/Registration Adviser',
     CO_ADVISER: 'Co-adviser(s)',
     HONOR: 'With Latin Honor/Faculty Award for Academic Excellence',
-    ATTENDANCE_STATUS: ['Attendance Status', 'Attendance', 'Not Attending'],
+    ATTENDANCE_STATUS: ['Attending Recognition', 'Attendance Status', 'Attendance', 'Not Attending'],
     STREAM_COLOR: ['Stream Text Color', 'Stream Color'],
     SHOW_STREAM_COLOR: ['Show Stream Color', 'Color Stream', 'Teal Stream']
   },
   NOT_ATTENDING_VALUES: ['not attending', 'no', 'false', 'n', 'absent'],
   NOT_ATTENDING_TEXT_COLOR: '#ff0000',
+  HIDE_ADVISER_DEGREE_KEYWORDS: [
+    'associate of science in forest',
+    'associate of science in forestry',
+    'ascf',
+    'certificate in forest',
+    'certificate in forestry',
+    'cif'
+  ],
   DEFAULT_STREAM_TEXT_COLOR: '#008080',
   INCLUDE_STUDENT_DETAIL_LINES: true,
   INCLUDE_ADVISER_LINE: true,
@@ -75,6 +84,7 @@ const CONFIG = {
     'Gender',
     'With Latin Honor/Faculty Award for Academic Excellence',
     'Link to Sablay Photo',
+    'Attending Recognition',
     'Attendance Status',
     'Show Stream Color',
     'Stream Text Color'

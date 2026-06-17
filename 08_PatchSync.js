@@ -1,16 +1,22 @@
 function patchEmceeScriptBySyncId_(body, section, rows, context) {
   const groups = buildEmceeGroups_(rows);
   const expectedStudents = flattenEmceeStudents_(groups);
-  const expectedById = mapExpectedStudentsById_(expectedStudents);
   const existing = scanExistingSyncRows_(body, section);
   const summary = {
-    added: 0,
     updated: 0,
-    deleted: 0,
     unchanged: 0
   };
 
   if (!expectedStudents.length || !Object.keys(existing.rowsById).length) {
+    return false;
+  }
+
+  if (!canPatchExistingStudentSequence_(existing.orderRecords, expectedStudents)) {
+    logAction_(
+      'SYNC_PATCH_FALLBACK',
+      context,
+      'Student Sync ID sequence changed. Rebuilding output to preserve Sheet order and remove empty groups.'
+    );
     return false;
   }
 
@@ -26,127 +32,65 @@ function patchEmceeScriptBySyncId_(body, section, rows, context) {
       } else {
         summary.unchanged++;
       }
-      return;
-    }
-
-    const table = findExistingDegreeTable_(existing, student.term, student.degree);
-    if (table) {
-      appendStudentEmceeRow_(table, student.number, student);
-      summary.added++;
     }
   });
 
-  summary.added += appendMissingGroups_(body, section, groups, existing, expectedById);
-
-  summary.deleted = removeDeletedStudentRows_(existing.rowsById, expectedStudents);
   updateExistingGroupCounts_(body, section, groups);
   logAction_(
     'SYNC_PATCH',
     context,
-    'Patch sync completed. Added: ' + summary.added +
-      ', Updated: ' + summary.updated +
-      ', Deleted: ' + summary.deleted +
+    'Patch sync completed. Updated: ' + summary.updated +
       ', Unchanged: ' + summary.unchanged + '.'
   );
 
   return true;
 }
 
-function mapExpectedStudentsById_(students) {
-  const result = {};
-
-  students.forEach(function(student) {
-    if (student.syncId) {
-      result[student.syncId] = student;
-    }
+function canPatchExistingStudentSequence_(existingRecords, expectedStudents) {
+  const expectedRecords = expectedStudents.map(function(student) {
+    return {
+      syncId: student.syncId,
+      groupKey: makeGroupKey_(student.term, student.degree)
+    };
   });
+  const expectedIds = expectedRecords.map(function(record) { return record.syncId; });
+  const existingIds = existingRecords.map(function(record) { return record.syncId; });
 
-  return result;
-}
+  if (expectedIds.some(function(syncId) { return !syncId; })) {
+    return false;
+  }
 
-function appendMissingGroups_(body, section, groups, existing, expectedById) {
-  let insertIndex = section.endIndex;
-  let addedCount = 0;
+  if (!hasUniqueValues_(expectedIds) || !hasUniqueValues_(existingIds)) {
+    return false;
+  }
 
-  groups.forEach(function(termGroup) {
-    let termHeadingInserted = false;
+  if (existingIds.length !== expectedIds.length) {
+    return false;
+  }
 
-    termGroup.degrees.forEach(function(degreeGroup) {
-      const groupKey = makeGroupKey_(termGroup.term, degreeGroup.degree);
-      if (findExistingDegreeTable_(existing, termGroup.term, degreeGroup.degree)) {
-        return;
-      }
-      if (degreeGroupHasExistingStudent_(degreeGroup, existing.rowsById)) {
-        return;
-      }
-
-      if (!termHeadingInserted && !hasExistingTermHeading_(body, section, termGroup.term)) {
-        insertIndex = insertEmceeHeading_(
-          body,
-          insertIndex,
-          termGroup.term + ' (' + termGroup.count + ')',
-          {
-            bold: true,
-            italic: false,
-            alignment: DocumentApp.HorizontalAlignment.CENTER
-          }
-        );
-        termHeadingInserted = true;
-      }
-
-      insertIndex = insertEmceeHeading_(
-        body,
-        insertIndex,
-        degreeGroup.degree + ' (' + degreeGroup.students.length + ')',
-        {
-          bold: true,
-          italic: true,
-          alignment: DocumentApp.HorizontalAlignment.LEFT
-        }
-      );
-
-      const table = body.insertTable(insertIndex++);
-      const seedRow = table.appendTableRow();
-      seedRow.appendTableCell('');
-      seedRow.appendTableCell('');
-
-      degreeGroup.students.forEach(function(student) {
-        const expectedStudent = expectedById[student.syncId] || student;
-        appendStudentEmceeRow_(table, expectedStudent.number, expectedStudent);
-        addedCount++;
-      });
-
-      table.getRow(0).removeFromParent();
-      existing.tablesByGroup[groupKey] = table;
-      existing.tablesByDegree[normalizeKey_(degreeGroup.degree)] = table;
-      insertIndex = insertEmceeSpacer_(body, insertIndex);
-    });
-  });
-
-  return addedCount;
-}
-
-function degreeGroupHasExistingStudent_(degreeGroup, rowsById) {
-  return degreeGroup.students.some(function(student) {
-    return student.syncId && rowsById[student.syncId];
-  });
-}
-
-function hasExistingTermHeading_(body, section, term) {
-  const termKey = normalizeKey_(term);
-
-  for (let i = section.startIndex + 1; i < section.endIndex; i++) {
-    const child = body.getChild(i);
-    if (child.getType() !== DocumentApp.ElementType.PARAGRAPH) {
-      continue;
-    }
-
-    if (normalizeKey_(stripHeadingCount_(child.asParagraph().getText())) === termKey) {
-      return true;
+  for (let i = 0; i < expectedIds.length; i++) {
+    if (
+      existingRecords[i].syncId !== expectedRecords[i].syncId ||
+      existingRecords[i].groupKey !== expectedRecords[i].groupKey
+    ) {
+      return false;
     }
   }
 
-  return false;
+  return true;
+}
+
+function hasUniqueValues_(values) {
+  const seen = {};
+
+  for (let i = 0; i < values.length; i++) {
+    if (seen[values[i]]) {
+      return false;
+    }
+    seen[values[i]] = true;
+  }
+
+  return true;
 }
 
 function flattenEmceeStudents_(groups) {
@@ -174,11 +118,11 @@ function flattenEmceeStudents_(groups) {
 
 function scanExistingSyncRows_(body, section) {
   const rowsById = {};
-  const tablesByGroup = {};
-  const tablesByDegree = {};
-  const duplicateDegrees = {};
+  const orderRecords = [];
   let currentTerm = '';
   let currentDegree = '';
+  let pendingHeading = '';
+  let previousSignificantWasHeading = false;
 
   for (let i = section.startIndex + 1; i < section.endIndex; i++) {
     const child = body.getChild(i);
@@ -187,14 +131,11 @@ function scanExistingSyncRows_(body, section) {
     if (type === DocumentApp.ElementType.PARAGRAPH) {
       const text = child.asParagraph().getText().trim();
       if (text) {
-        const cleanHeading = stripHeadingCount_(text);
-        const nextType = getNextSignificantChildType_(body, section, i);
-
-        if (nextType === DocumentApp.ElementType.TABLE) {
-          currentDegree = cleanHeading;
-        } else if (nextType === DocumentApp.ElementType.PARAGRAPH) {
-          currentTerm = cleanHeading;
+        if (pendingHeading && previousSignificantWasHeading) {
+          currentTerm = pendingHeading;
         }
+        pendingHeading = stripHeadingCount_(text);
+        previousSignificantWasHeading = true;
       }
       continue;
     }
@@ -203,59 +144,18 @@ function scanExistingSyncRows_(body, section) {
       continue;
     }
 
-    tablesByGroup[makeGroupKey_(currentTerm, currentDegree)] = child.asTable();
-    const degreeKey = normalizeKey_(currentDegree);
-    if (tablesByDegree[degreeKey]) {
-      duplicateDegrees[degreeKey] = true;
-    } else {
-      tablesByDegree[degreeKey] = child.asTable();
-    }
-    scanTableRowsForSyncIds_(child.asTable(), rowsById);
+    currentDegree = pendingHeading;
+    scanTableRowsForSyncIds_(child.asTable(), rowsById, orderRecords, currentTerm, currentDegree);
+    previousSignificantWasHeading = false;
   }
 
   return {
     rowsById: rowsById,
-    tablesByGroup: tablesByGroup,
-    tablesByDegree: tablesByDegree,
-    duplicateDegrees: duplicateDegrees
+    orderRecords: orderRecords
   };
 }
 
-function getNextSignificantChildType_(body, section, currentIndex) {
-  for (let i = currentIndex + 1; i < section.endIndex; i++) {
-    const child = body.getChild(i);
-    const type = child.getType();
-
-    if (type === DocumentApp.ElementType.PARAGRAPH) {
-      if (child.asParagraph().getText().trim()) {
-        return type;
-      }
-      continue;
-    }
-
-    if (type === DocumentApp.ElementType.TABLE) {
-      return type;
-    }
-  }
-
-  return null;
-}
-
-function findExistingDegreeTable_(existing, term, degree) {
-  const groupTable = existing.tablesByGroup[makeGroupKey_(term, degree)];
-  if (groupTable) {
-    return groupTable;
-  }
-
-  const degreeKey = normalizeKey_(degree);
-  if (!existing.duplicateDegrees[degreeKey]) {
-    return existing.tablesByDegree[degreeKey] || null;
-  }
-
-  return null;
-}
-
-function scanTableRowsForSyncIds_(table, rowsById) {
+function scanTableRowsForSyncIds_(table, rowsById, orderRecords, term, degree) {
   for (let rowIndex = 0; rowIndex < table.getNumRows(); rowIndex++) {
     const row = table.getRow(rowIndex);
     if (row.getNumCells() < 2) {
@@ -273,6 +173,10 @@ function scanTableRowsForSyncIds_(table, rowsById) {
       numberCell: row.getCell(0),
       nameCell: nameCell
     };
+    orderRecords.push({
+      syncId: syncId,
+      groupKey: makeGroupKey_(term, degree)
+    });
   }
 }
 
@@ -284,12 +188,11 @@ function updateExistingStudentRow_(existingRow, student) {
 
   if (existingRow.numberCell.getText() !== expectedNumber) {
     existingRow.numberCell.setText(expectedNumber);
-    setCellWidth_(existingRow.numberCell, CONFIG.EMCEE_NUMBER_COLUMN_WIDTH);
-    styleEmceeCell_(existingRow.numberCell, {
-      bold: false,
-      italic: false,
-      alignment: DocumentApp.HorizontalAlignment.CENTER
-    });
+    styleEmceeStudentNumberCell_(existingRow.numberCell, student.textColor);
+    changed = true;
+  }
+  if (getTextColorAt_(existingRow.numberCell, 0) !== (student.textColor || CONFIG.TEXT_COLOR)) {
+    styleEmceeStudentNumberCell_(existingRow.numberCell, student.textColor);
     changed = true;
   }
 
@@ -298,34 +201,8 @@ function updateExistingStudentRow_(existingRow, student) {
   }
 
   existingRow.nameCell.setText(expectedText);
-  setCellWidth_(existingRow.nameCell, CONFIG.EMCEE_NAME_COLUMN_WIDTH);
-  styleEmceeCell_(existingRow.nameCell, {
-    bold: false,
-    italic: false,
-    alignment: DocumentApp.HorizontalAlignment.LEFT,
-    textColor: student.textColor || CONFIG.TEXT_COLOR
-  });
-  applyStudentLineStyles_(existingRow.nameCell, student.lines, student.textColor);
+  styleEmceeStudentNameCell_(existingRow.nameCell, student.lines, student.textColor);
   return true;
-}
-
-function removeDeletedStudentRows_(rowsById, expectedStudents) {
-  const expectedIds = {};
-  let deletedCount = 0;
-  expectedStudents.forEach(function(student) {
-    if (student.syncId) {
-      expectedIds[student.syncId] = true;
-    }
-  });
-
-  Object.keys(rowsById).forEach(function(syncId) {
-    if (!expectedIds[syncId]) {
-      rowsById[syncId].row.removeFromParent();
-      deletedCount++;
-    }
-  });
-
-  return deletedCount;
 }
 
 function updateExistingGroupCounts_(body, section, groups) {

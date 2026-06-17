@@ -76,6 +76,36 @@ function styleEmceeCell_(cell, options) {
   }
 }
 
+function styleEmceeStudentNumberCell_(cell, textColor) {
+  setCellWidth_(cell, CONFIG.EMCEE_NUMBER_COLUMN_WIDTH);
+  styleEmceeCell_(cell, {
+    bold: false,
+    italic: false,
+    alignment: DocumentApp.HorizontalAlignment.CENTER,
+    textColor: textColor || CONFIG.TEXT_COLOR
+  });
+}
+
+function styleEmceeStudentNameCell_(cell, lines, textColor) {
+  setCellWidth_(cell, CONFIG.EMCEE_NAME_COLUMN_WIDTH);
+  styleEmceeCell_(cell, {
+    bold: false,
+    italic: false,
+    alignment: DocumentApp.HorizontalAlignment.LEFT,
+    textColor: textColor || CONFIG.TEXT_COLOR
+  });
+  applyStudentLineStyles_(cell, lines, textColor);
+}
+
+function getTextColorAt_(cell, offset) {
+  const text = cell.editAsText();
+  if (!text.getText()) {
+    return '';
+  }
+
+  return text.getForegroundColor(offset || 0);
+}
+
 function setCellWidth_(cell, width) {
   try {
     cell.setWidth(width);

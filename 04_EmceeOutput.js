@@ -105,7 +105,7 @@ function buildEmceeGroups_(rows) {
     termGroup.degreeLookup[degreeKey].students.push({
       syncId: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.SYNC_ID),
       number: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.NUMBER),
-      lines: buildEmceeStudentLines_(row, headerMap),
+      lines: buildEmceeStudentLines_(row, headerMap, degree),
       textColor: getStudentTextColor_(row, headerMap)
     });
     termGroup.count++;
@@ -114,7 +114,7 @@ function buildEmceeGroups_(rows) {
   return termGroups;
 }
 
-function buildEmceeStudentLines_(row, headerMap) {
+function buildEmceeStudentLines_(row, headerMap, degree) {
   const columns = CONFIG.EMCEE_COLUMNS;
   const lines = [];
   let fullname = getValueByHeader_(row, headerMap, columns.FULLNAME);
@@ -124,6 +124,7 @@ function buildEmceeStudentLines_(row, headerMap) {
   let coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
   const syncId = getValueByHeader_(row, headerMap, columns.SYNC_ID);
+  const hideAdvisers = shouldHideAdvisersForDegree_(degree);
 
   if (syncId) {
     lines.push(createStudentLine_(getSyncIdMarker_(syncId), '', false, true));
@@ -151,18 +152,64 @@ function buildEmceeStudentLines_(row, headerMap) {
   }
 
   if (CONFIG.INCLUDE_HONOR_LINE && honor) {
-    lines.push(createStudentLine_(honor, '', true));
+    formatHonorOrAwardLines_(honor).forEach(function(honorLine) {
+      lines.push(createStudentLine_(honorLine, '', true));
+    });
   }
 
-  if (CONFIG.INCLUDE_ADVISER_LINE && adviser) {
+  if (!hideAdvisers && CONFIG.INCLUDE_ADVISER_LINE && adviser) {
     lines.push(createStudentLine_('Adviser: ' + adviser));
   }
 
-  if (CONFIG.INCLUDE_CO_ADVISER_LINE && coAdviser) {
+  if (!hideAdvisers && CONFIG.INCLUDE_CO_ADVISER_LINE && coAdviser) {
     lines.push(createStudentLine_('Co-adviser: ' + coAdviser));
   }
 
   return lines.length ? lines : [''];
+}
+
+function shouldHideAdvisersForDegree_(degree) {
+  if (!isHideAscfCifAdvisersEnabled_()) {
+    return false;
+  }
+
+  const normalizedDegree = normalizeKey_(degree);
+  return CONFIG.HIDE_ADVISER_DEGREE_KEYWORDS.some(function(keyword) {
+    return normalizedDegree.indexOf(normalizeKey_(keyword)) !== -1;
+  });
+}
+
+function formatHonorOrAward_(value) {
+  const text = String(value || '').trim();
+  const normalized = normalizeKey_(text);
+  const latinHonors = [
+    'cum laude',
+    'magna cum laude',
+    'summa cum laude'
+  ];
+
+  if (!text || /^recipient,/i.test(text)) {
+    return text;
+  }
+
+  if (latinHonors.indexOf(normalized) !== -1) {
+    return text;
+  }
+
+  if (normalized.indexOf('award') !== -1 || normalized.indexOf('faculty') !== -1) {
+    return 'Recipient, ' + text;
+  }
+
+  return text;
+}
+
+function formatHonorOrAwardLines_(value) {
+  return String(value || '')
+    .split(/[;\n\r]+/)
+    .map(formatHonorOrAward_)
+    .filter(function(text) {
+      return text;
+    });
 }
 
 function createStudentLine_(text, color, italic, hidden) {
@@ -252,21 +299,8 @@ function appendStudentEmceeRow_(table, number, student) {
   });
   const nameCell = row.appendTableCell(lineTexts.join('\n'));
 
-  setCellWidth_(numberCell, CONFIG.EMCEE_NUMBER_COLUMN_WIDTH);
-  setCellWidth_(nameCell, CONFIG.EMCEE_NAME_COLUMN_WIDTH);
-
-  styleEmceeCell_(numberCell, {
-    bold: false,
-    italic: false,
-    alignment: DocumentApp.HorizontalAlignment.CENTER
-  });
-  styleEmceeCell_(nameCell, {
-    bold: false,
-    italic: false,
-    alignment: DocumentApp.HorizontalAlignment.LEFT,
-    textColor: student.textColor || CONFIG.TEXT_COLOR
-  });
-  applyStudentLineStyles_(nameCell, student.lines, student.textColor);
+  styleEmceeStudentNumberCell_(numberCell, student.textColor);
+  styleEmceeStudentNameCell_(nameCell, student.lines, student.textColor);
 }
 
 function getStudentLineText_(line) {

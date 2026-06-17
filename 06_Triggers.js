@@ -50,8 +50,8 @@ function refreshTriggerStatus() {
   logAction_(
     'TRIGGER_STATUS_REFRESHED',
     context,
-    'Actual edit trigger: ' + (hasEdit ? 'ON' : 'OFF') +
-      ', actual time trigger: ' + (hasTime ? 'ON' : 'OFF') + '.'
+    'Actual edit trigger: ' + formatOnOff_(hasEdit) +
+      ', actual time trigger: ' + formatOnOff_(hasTime) + '.'
   );
   notifyUser_('Trigger status refreshed. Reload Sheet to update menu labels.');
 }
@@ -98,12 +98,7 @@ function deleteExistingSyncTriggers_() {
   const triggers = ScriptApp.getProjectTriggers();
 
   triggers.forEach(function(trigger) {
-    const handler = trigger.getHandlerFunction();
-    if (
-      handler === 'syncStudentTableToDoc' ||
-      handler === 'syncStudentTableToDocFromTrigger' ||
-      handler === 'syncStudentTableToDocFromClock'
-    ) {
+    if (isSyncTrigger_(trigger)) {
       ScriptApp.deleteTrigger(trigger);
     }
   });
@@ -120,10 +115,7 @@ function deleteSyncTriggersByType_(eventType) {
 }
 
 function isSyncTrigger_(trigger) {
-  const handler = trigger.getHandlerFunction();
-  return handler === 'syncStudentTableToDoc' ||
-    handler === 'syncStudentTableToDocFromTrigger' ||
-    handler === 'syncStudentTableToDocFromClock';
+  return getSyncTriggerHandlers_().indexOf(trigger.getHandlerFunction()) !== -1;
 }
 
 function hasEditSyncTrigger_() {
@@ -131,25 +123,21 @@ function hasEditSyncTrigger_() {
 }
 
 function hasTimeSyncTrigger_() {
-  return ScriptApp.getProjectTriggers().some(function(trigger) {
-    const handler = trigger.getHandlerFunction();
-    return (
-      handler === 'syncStudentTableToDoc' ||
-      handler === 'syncStudentTableToDocFromClock'
-    ) &&
-      trigger.getEventType() === ScriptApp.EventType.CLOCK;
-  });
+  return hasSyncTriggerType_(ScriptApp.EventType.CLOCK);
 }
 
 function hasSyncTriggerType_(eventType) {
   return ScriptApp.getProjectTriggers().some(function(trigger) {
-    const handler = trigger.getHandlerFunction();
-    return (
-      handler === 'syncStudentTableToDoc' ||
-      handler === 'syncStudentTableToDocFromTrigger'
-    ) &&
-      trigger.getEventType() === eventType;
+    return isSyncTrigger_(trigger) && trigger.getEventType() === eventType;
   });
+}
+
+function getSyncTriggerHandlers_() {
+  return [
+    'syncStudentTableToDoc',
+    'syncStudentTableToDocFromTrigger',
+    'syncStudentTableToDocFromClock'
+  ];
 }
 
 function isAutoSyncMenuChecked_() {

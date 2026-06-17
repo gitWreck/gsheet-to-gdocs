@@ -3,6 +3,9 @@ function onOpen() {
     .createMenu('Name Case')
     .addItem(getCheckedMenuLabel_('Student Names Title Case', isTitleCaseStudentNamesEnabled_()), 'toggleTitleCaseStudentNames')
     .addItem(getCheckedMenuLabel_('Adviser Names Title Case', isTitleCaseAdviserNamesEnabled_()), 'toggleTitleCaseAdviserNames');
+  const displayMenu = SpreadsheetApp.getUi()
+    .createMenu('Display Options')
+    .addItem(getCheckedMenuLabel_('Hide AScF/CIF Advisers', isHideAscfCifAdvisersEnabled_()), 'toggleHideAscfCifAdvisers');
 
   SpreadsheetApp.getUi()
     .createMenu('GDocs Sync')
@@ -14,6 +17,7 @@ function onOpen() {
     .addItem('Refresh Trigger Status', 'refreshTriggerStatus')
     .addSeparator()
     .addSubMenu(nameCaseMenu)
+    .addSubMenu(displayMenu)
     .addToUi();
 }
 
@@ -30,7 +34,7 @@ function patchUpdatedRowsOnly() {
 }
 
 function syncStudentTableToDocFromTrigger(e) {
-  if (e && e.range && e.range.getSheet().getName() === CONFIG.LOG_SHEET_NAME) {
+  if (e && e.range && e.range.getSheet().getName() !== CONFIG.SHEET_NAME) {
     return;
   }
 
@@ -53,7 +57,7 @@ function syncStudentTableToDoc_(context, options) {
   }
 
   const lock = LockService.getScriptLock();
-  const lockWaitMs = context && context.source === 'MANUAL_MENU'
+  const lockWaitMs = isManualSyncContext_(context)
     ? CONFIG.MANUAL_LOCK_WAIT_MS
     : CONFIG.TRIGGER_LOCK_WAIT_MS;
   const hasLock = lock.tryLock(lockWaitMs);
@@ -96,19 +100,47 @@ function syncStudentTableToDoc_(context, options) {
 }
 
 function toggleTitleCaseStudentNames() {
-  const nextValue = !isTitleCaseStudentNamesEnabled_();
-  setBooleanProperty_('TITLE_CASE_STUDENT_NAMES', nextValue);
-  logAction_('SETTING_CHANGED', createSyncContext_('MENU_SETTING', null), 'Student Names Title Case: ' + (nextValue ? 'ON' : 'OFF'));
-  notifyUser_('Student name title case is now ' + (nextValue ? 'ON' : 'OFF') + '. Reload Sheet to refresh menu label.');
+  toggleBooleanSetting_(
+    'TITLE_CASE_STUDENT_NAMES',
+    isTitleCaseStudentNamesEnabled_,
+    'Student Names Title Case',
+    'Student name title case'
+  );
 }
 
 function toggleTitleCaseAdviserNames() {
-  const nextValue = !isTitleCaseAdviserNamesEnabled_();
-  setBooleanProperty_('TITLE_CASE_ADVISER_NAMES', nextValue);
-  logAction_('SETTING_CHANGED', createSyncContext_('MENU_SETTING', null), 'Adviser Names Title Case: ' + (nextValue ? 'ON' : 'OFF'));
-  notifyUser_('Adviser name title case is now ' + (nextValue ? 'ON' : 'OFF') + '. Reload Sheet to refresh menu label.');
+  toggleBooleanSetting_(
+    'TITLE_CASE_ADVISER_NAMES',
+    isTitleCaseAdviserNamesEnabled_,
+    'Adviser Names Title Case',
+    'Adviser name title case'
+  );
+}
+
+function toggleHideAscfCifAdvisers() {
+  toggleBooleanSetting_(
+    'HIDE_ASCF_CIF_ADVISERS',
+    isHideAscfCifAdvisersEnabled_,
+    'Hide AScF/CIF Advisers',
+    'Hide AScF/CIF advisers'
+  );
 }
 
 function getCheckedMenuLabel_(label, enabled) {
   return (enabled ? '[x] ' : '[ ] ') + label;
+}
+
+function toggleBooleanSetting_(propertyKey, isEnabledFn, logLabel, toastLabel) {
+  const nextValue = !isEnabledFn();
+  setBooleanProperty_(propertyKey, nextValue);
+  logAction_(
+    'SETTING_CHANGED',
+    createSyncContext_('MENU_SETTING', null),
+    logLabel + ': ' + formatOnOff_(nextValue)
+  );
+  notifyUser_(toastLabel + ' is now ' + formatOnOff_(nextValue) + '. Reload Sheet to refresh menu label.');
+}
+
+function isManualSyncContext_(context) {
+  return context && /^MANUAL_/.test(context.source || '');
 }
