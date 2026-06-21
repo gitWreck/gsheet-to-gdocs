@@ -117,6 +117,119 @@ function setBooleanProperty_(key, value) {
   PropertiesService.getDocumentProperties().setProperty(key, value ? 'true' : 'false');
 }
 
+function getDocTargets_() {
+  if (CONFIG.DOC_TARGETS && CONFIG.DOC_TARGETS.length) {
+    return CONFIG.DOC_TARGETS;
+  }
+
+  return [{
+    key: 'DEFAULT',
+    name: 'Google Doc',
+    docId: CONFIG.DOC_ID,
+    outputFormat: CONFIG.OUTPUT_FORMAT,
+    startMarker: CONFIG.START_MARKER,
+    endMarker: CONFIG.END_MARKER,
+    includeAwardsReceivedLine: false
+  }];
+}
+
+function getDocTargetByKey_(targetKey) {
+  const normalizedTargetKey = normalizeKey_(targetKey);
+  const targets = getDocTargets_();
+
+  for (let i = 0; i < targets.length; i++) {
+    if (normalizeKey_(targets[i].key) === normalizedTargetKey) {
+      return targets[i];
+    }
+  }
+
+  return null;
+}
+
+function getTargetKey_(target) {
+  return target && target.key ? target.key : 'DEFAULT';
+}
+
+function getTargetOutputFormat_(target) {
+  return target && target.outputFormat ? target.outputFormat : CONFIG.OUTPUT_FORMAT;
+}
+
+function isTargetColumnVisible_(targetKey, columnKey) {
+  const defaultValue = getTargetColumnDefault_(targetKey, columnKey);
+  const value = PropertiesService.getDocumentProperties().getProperty(
+    getTargetColumnPropertyKey_(targetKey, columnKey)
+  );
+
+  if (value === null) {
+    return defaultValue;
+  }
+
+  return value === 'true';
+}
+
+function toggleTargetColumnVisible_(targetKey, columnKey) {
+  const nextValue = !isTargetColumnVisible_(targetKey, columnKey);
+  setBooleanProperty_(getTargetColumnPropertyKey_(targetKey, columnKey), nextValue);
+  logAction_(
+    'SETTING_CHANGED',
+    createSyncContext_('MENU_SETTING', null),
+    getTargetDisplayName_(targetKey) + ' ' + getColumnDisplayName_(columnKey) + ': ' +
+      (nextValue ? 'ON' : 'OFF')
+  );
+  notifyUser_(
+    getTargetDisplayName_(targetKey) + ' ' + getColumnDisplayName_(columnKey) +
+      ' is now ' + (nextValue ? 'ON' : 'OFF') + '. Reload Sheet to refresh menu label.'
+  );
+}
+
+function getTargetColumnDefault_(targetKey, columnKey) {
+  const target = getDocTargetByKey_(targetKey);
+
+  if (columnKey === 'STREAM') {
+    return CONFIG.INCLUDE_STREAM_LINE;
+  }
+
+  if (columnKey === 'HONOR') {
+    return CONFIG.INCLUDE_HONOR_LINE;
+  }
+
+  if (columnKey === 'ADVISER') {
+    return CONFIG.INCLUDE_ADVISER_LINE;
+  }
+
+  if (columnKey === 'CO_ADVISER') {
+    return CONFIG.INCLUDE_CO_ADVISER_LINE;
+  }
+
+  if (columnKey === 'AWARDS_RECEIVED') {
+    return Boolean(target && target.includeAwardsReceivedLine);
+  }
+
+  return true;
+}
+
+function getTargetColumnPropertyKey_(targetKey, columnKey) {
+  return 'TARGET_' + String(targetKey || 'DEFAULT').toUpperCase() +
+    '_SHOW_' + String(columnKey || '').toUpperCase();
+}
+
+function getTargetDisplayName_(targetKey) {
+  const target = getDocTargetByKey_(targetKey);
+  return target && target.name ? target.name : String(targetKey || 'Google Doc');
+}
+
+function getColumnDisplayName_(columnKey) {
+  const names = {
+    STREAM: 'Stream',
+    HONOR: 'Honor',
+    ADVISER: 'Adviser',
+    CO_ADVISER: 'Co-adviser',
+    AWARDS_RECEIVED: 'Awards Received'
+  };
+
+  return names[columnKey] || String(columnKey || 'Column');
+}
+
 function toSmartTitleCaseName_(value) {
   const titleCased = String(value || '')
     .split(/(\s+)/)

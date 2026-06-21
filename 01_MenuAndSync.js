@@ -3,21 +3,54 @@ function onOpen() {
     .createMenu('Name Case')
     .addItem(getCheckedMenuLabel_('Student Names Title Case', isTitleCaseStudentNamesEnabled_()), 'toggleTitleCaseStudentNames')
     .addItem(getCheckedMenuLabel_('Adviser Names Title Case', isTitleCaseAdviserNamesEnabled_()), 'toggleTitleCaseAdviserNames');
+  const emceeColumnMenu = SpreadsheetApp.getUi()
+    .createMenu('EMCEE Script')
+    .addItem(getCheckedMenuLabel_('Stream', isTargetColumnVisible_('EMCEE_SCRIPT', 'STREAM')), 'toggleEmceeScriptStreamLine')
+    .addItem(getCheckedMenuLabel_('Honor', isTargetColumnVisible_('EMCEE_SCRIPT', 'HONOR')), 'toggleEmceeScriptHonorLine')
+    .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'ADVISER')), 'toggleEmceeScriptAdviserLine')
+    .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'CO_ADVISER')), 'toggleEmceeScriptCoAdviserLine')
+    .addItem(getCheckedMenuLabel_('Awards Received', isTargetColumnVisible_('EMCEE_SCRIPT', 'AWARDS_RECEIVED')), 'toggleEmceeScriptAwardsReceivedLine');
+  const slideDeckColumnMenu = SpreadsheetApp.getUi()
+    .createMenu('Slide Deck')
+    .addItem(getCheckedMenuLabel_('Stream', isTargetColumnVisible_('SLIDE_DECK', 'STREAM')), 'toggleSlideDeckStreamLine')
+    .addItem(getCheckedMenuLabel_('Honor', isTargetColumnVisible_('SLIDE_DECK', 'HONOR')), 'toggleSlideDeckHonorLine')
+    .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('SLIDE_DECK', 'ADVISER')), 'toggleSlideDeckAdviserLine')
+    .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('SLIDE_DECK', 'CO_ADVISER')), 'toggleSlideDeckCoAdviserLine')
+    .addItem(getCheckedMenuLabel_('Awards Received', isTargetColumnVisible_('SLIDE_DECK', 'AWARDS_RECEIVED')), 'toggleSlideDeckAwardsReceivedLine');
+  const columnVisibilityMenu = SpreadsheetApp.getUi()
+    .createMenu('Column Visibility')
+    .addSubMenu(emceeColumnMenu)
+    .addSubMenu(slideDeckColumnMenu);
 
   SpreadsheetApp.getUi()
     .createMenu('GDocs Sync')
-    .addItem('Sync Student Table Now', 'syncStudentTableToDoc')
-    .addItem('Patch Updated Rows Only', 'patchUpdatedRowsOnly')
+    .addItem('Sync All Docs Now', 'syncAllStudentDocsToDocs')
+    .addItem('Sync EMCEE Script Now', 'syncStudentTableToDoc')
+    .addItem('Sync Slide Deck Now', 'syncSlideDeckToDoc')
+    .addItem('Patch All Docs Updated Rows Only', 'patchUpdatedRowsOnly')
     .addItem(getCheckedMenuLabel_('Auto Sync Trigger', isAutoSyncMenuChecked_()), 'toggleAutoSyncTrigger')
     .addSeparator()
     .addItem(getCheckedMenuLabel_('5-Minute Sync Trigger', isTimeSyncMenuChecked_()), 'toggleTimeDrivenSyncTrigger')
     .addItem('Refresh Trigger Status', 'refreshTriggerStatus')
     .addSeparator()
+    .addSubMenu(columnVisibilityMenu)
     .addSubMenu(nameCaseMenu)
     .addToUi();
 }
 
 function syncStudentTableToDoc() {
+  syncDocTargetByKey_('EMCEE_SCRIPT', createSyncContext_('MANUAL_REBUILD', null), {
+    forceRebuild: true
+  });
+}
+
+function syncSlideDeckToDoc() {
+  syncDocTargetByKey_('SLIDE_DECK', createSyncContext_('MANUAL_REBUILD', null), {
+    forceRebuild: true
+  });
+}
+
+function syncAllStudentDocsToDocs() {
   syncStudentTableToDoc_(createSyncContext_('MANUAL_REBUILD', null), {
     forceRebuild: true
   });
@@ -46,10 +79,27 @@ function syncStudentTableToDocFromClock() {
 }
 
 function syncStudentTableToDoc_(context, options) {
+  const targets = getDocTargets_();
+
+  targets.forEach(function(target) {
+    syncDocTarget_(target, context, options);
+  });
+}
+
+function syncDocTargetByKey_(targetKey, context, options) {
+  const target = getDocTargetByKey_(targetKey);
+  if (!target) {
+    throw new Error('Missing doc target: ' + targetKey + '.');
+  }
+
+  syncDocTarget_(target, context, options);
+}
+
+function syncDocTarget_(target, context, options) {
   options = options || {};
 
-  if (!CONFIG.DOC_ID || CONFIG.DOC_ID === 'PASTE_GOOGLE_DOC_ID_HERE') {
-    throw new Error('Set CONFIG.DOC_ID before syncing.');
+  if (!target.docId || target.docId === 'PASTE_GOOGLE_DOC_ID_HERE') {
+    throw new Error('Set docId before syncing target: ' + target.name + '.');
   }
 
   const lock = LockService.getScriptLock();
@@ -68,27 +118,28 @@ function syncStudentTableToDoc_(context, options) {
     logAction_(
       'SYNC_START',
       context,
-      'Starting Google Docs sync. Mode: ' + getRequestedSyncMode_(options) + '.'
+      'Starting Google Docs sync for ' + target.name + '. Mode: ' + getRequestedSyncMode_(options) + '.'
     );
 
     const rows = getStudentData_();
-    const doc = DocumentApp.openById(CONFIG.DOC_ID);
+    const doc = DocumentApp.openById(target.docId);
     const body = doc.getBody();
 
     replaceContentBetweenMarkers_(
       body,
-      CONFIG.START_MARKER,
-      CONFIG.END_MARKER,
+      target.startMarker || CONFIG.START_MARKER,
+      target.endMarker || CONFIG.END_MARKER,
       rows,
       context,
+      target,
       options
     );
 
     doc.saveAndClose();
-    logAction_('SYNC_DONE', context, 'Student table synced to Google Docs.');
-    notifyUser_('Student table synced to Google Docs.');
+    logAction_('SYNC_DONE', context, target.name + ' synced to Google Docs.');
+    notifyUser_(target.name + ' synced to Google Docs.');
   } catch (error) {
-    logAction_('SYNC_ERROR', context, error.message);
+    logAction_('SYNC_ERROR', context, target.name + ': ' + error.message);
     throw error;
   } finally {
     lock.releaseLock();
@@ -107,6 +158,46 @@ function toggleTitleCaseAdviserNames() {
   setBooleanProperty_('TITLE_CASE_ADVISER_NAMES', nextValue);
   logAction_('SETTING_CHANGED', createSyncContext_('MENU_SETTING', null), 'Adviser Names Title Case: ' + (nextValue ? 'ON' : 'OFF'));
   notifyUser_('Adviser name title case is now ' + (nextValue ? 'ON' : 'OFF') + '. Reload Sheet to refresh menu label.');
+}
+
+function toggleEmceeScriptStreamLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'STREAM');
+}
+
+function toggleEmceeScriptHonorLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'HONOR');
+}
+
+function toggleEmceeScriptAdviserLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'ADVISER');
+}
+
+function toggleEmceeScriptCoAdviserLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'CO_ADVISER');
+}
+
+function toggleEmceeScriptAwardsReceivedLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'AWARDS_RECEIVED');
+}
+
+function toggleSlideDeckStreamLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'STREAM');
+}
+
+function toggleSlideDeckHonorLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'HONOR');
+}
+
+function toggleSlideDeckAdviserLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'ADVISER');
+}
+
+function toggleSlideDeckCoAdviserLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'CO_ADVISER');
+}
+
+function toggleSlideDeckAwardsReceivedLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'AWARDS_RECEIVED');
 }
 
 function getCheckedMenuLabel_(label, enabled) {

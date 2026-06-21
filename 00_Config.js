@@ -19,6 +19,26 @@
 const CONFIG = {
   SHEET_NAME: 'MY 2025, 1st Sem AY 2025-2026, ProsCands 1252',
   DOC_ID: '1ROgEu5APjgZ7k5hxqcsM3WvWMwM_nRic_XMB0ntbTGI',
+  DOC_TARGETS: [
+    {
+      key: 'EMCEE_SCRIPT',
+      name: 'EMCEE Script',
+      docId: '1ROgEu5APjgZ7k5hxqcsM3WvWMwM_nRic_XMB0ntbTGI',
+      outputFormat: 'EMCEE_SCRIPT',
+      startMarker: '{{STUDENT_TABLE_START}}',
+      endMarker: '{{STUDENT_TABLE_END}}',
+      includeAwardsReceivedLine: false
+    },
+    {
+      key: 'SLIDE_DECK',
+      name: 'Slide Deck',
+      docId: '1ebpv0u3dVYM5-vdSbad1xbiodKVgJbRn1eYJuoKY4Bs',
+      outputFormat: 'EMCEE_SCRIPT',
+      startMarker: '{{STUDENT_TABLE_START}}',
+      endMarker: '{{STUDENT_TABLE_END}}',
+      includeAwardsReceivedLine: true
+    }
+  ],
   LOG_SHEET_NAME: 'Log',
   START_MARKER: '{{STUDENT_TABLE_START}}',
   END_MARKER: '{{STUDENT_TABLE_END}}',
@@ -48,6 +68,7 @@ const CONFIG = {
     ADVISER: 'Academic/Registration Adviser',
     CO_ADVISER: 'Co-adviser(s)',
     HONOR: 'With Latin Honor/Faculty Award for Academic Excellence',
+    AWARDS_RECEIVED: ['Awards Received (GForm)', 'Awards Received', 'Awards'],
     ATTENDANCE_STATUS: ['Attendance Status', 'Attendance', 'Not Attending'],
     STREAM_COLOR: ['Stream Text Color', 'Stream Color'],
     SHOW_STREAM_COLOR: ['Show Stream Color', 'Color Stream', 'Teal Stream']
@@ -74,6 +95,7 @@ const CONFIG = {
     'Co-adviser(s)',
     'Gender',
     'With Latin Honor/Faculty Award for Academic Excellence',
+    'Awards Received (GForm)',
     'Link to Sablay Photo',
     'Attendance Status',
     'Show Stream Color',

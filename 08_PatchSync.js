@@ -1,5 +1,5 @@
-function patchEmceeScriptBySyncId_(body, section, rows, context) {
-  const groups = buildEmceeGroups_(rows);
+function patchEmceeScriptBySyncId_(body, section, rows, context, target) {
+  const groups = buildEmceeGroups_(rows, target);
   const expectedStudents = flattenEmceeStudents_(groups);
   const expectedById = mapExpectedStudentsById_(expectedStudents);
   const existing = scanExistingSyncRows_(body, section);

@@ -1,5 +1,5 @@
-function insertEmceeScriptTable_(body, insertIndex, rows) {
-  const groups = buildEmceeGroups_(rows);
+function insertEmceeScriptTable_(body, insertIndex, rows, target) {
+  const groups = buildEmceeGroups_(rows, target);
 
   if (!groups.length) {
     const emptyParagraph = body.insertParagraph(insertIndex++, 'No student records found.');
@@ -58,7 +58,7 @@ function insertEmceeScriptTable_(body, insertIndex, rows) {
   return insertIndex;
 }
 
-function buildEmceeGroups_(rows) {
+function buildEmceeGroups_(rows, target) {
   if (!rows || rows.length < 2) {
     return [];
   }
@@ -105,7 +105,7 @@ function buildEmceeGroups_(rows) {
     termGroup.degreeLookup[degreeKey].students.push({
       syncId: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.SYNC_ID),
       number: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.NUMBER),
-      lines: buildEmceeStudentLines_(row, headerMap),
+      lines: buildEmceeStudentLines_(row, headerMap, target),
       textColor: getStudentTextColor_(row, headerMap)
     });
     termGroup.count++;
@@ -114,12 +114,13 @@ function buildEmceeGroups_(rows) {
   return termGroups;
 }
 
-function buildEmceeStudentLines_(row, headerMap) {
+function buildEmceeStudentLines_(row, headerMap, target) {
   const columns = CONFIG.EMCEE_COLUMNS;
   const lines = [];
   let fullname = getValueByHeader_(row, headerMap, columns.FULLNAME);
   const stream = getValueByHeader_(row, headerMap, columns.STREAM);
   const honor = getValueByHeader_(row, headerMap, columns.HONOR);
+  const awardsReceived = getValueByConfiguredHeader_(row, headerMap, columns.AWARDS_RECEIVED);
   let adviser = getValueByHeader_(row, headerMap, columns.ADVISER);
   let coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
@@ -146,20 +147,24 @@ function buildEmceeStudentLines_(row, headerMap) {
     return lines.length ? lines : [''];
   }
 
-  if ((CONFIG.INCLUDE_STREAM_LINE || streamColor) && stream) {
+  if (isTargetColumnVisible_(getTargetKey_(target), 'STREAM') && stream) {
     lines.push(createStudentLine_(stream, streamColor));
   }
 
-  if (CONFIG.INCLUDE_HONOR_LINE && honor) {
+  if (isTargetColumnVisible_(getTargetKey_(target), 'HONOR') && honor) {
     lines.push(createStudentLine_(honor, '', true));
   }
 
-  if (CONFIG.INCLUDE_ADVISER_LINE && adviser) {
+  if (isTargetColumnVisible_(getTargetKey_(target), 'ADVISER') && adviser) {
     lines.push(createStudentLine_('Adviser: ' + adviser));
   }
 
-  if (CONFIG.INCLUDE_CO_ADVISER_LINE && coAdviser) {
+  if (isTargetColumnVisible_(getTargetKey_(target), 'CO_ADVISER') && coAdviser) {
     lines.push(createStudentLine_('Co-adviser: ' + coAdviser));
+  }
+
+  if (isTargetColumnVisible_(getTargetKey_(target), 'AWARDS_RECEIVED') && awardsReceived) {
+    lines.push(createStudentLine_('Awards Received: ' + awardsReceived));
   }
 
   return lines.length ? lines : [''];

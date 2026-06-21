@@ -1,4 +1,4 @@
-function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows, context, options) {
+function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows, context, target, options) {
   options = options || {};
   let section = getMarkerSection_(body, startMarker, endMarker);
 
@@ -13,9 +13,9 @@ function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows, conte
 
   if (
     !options.forceRebuild &&
-    CONFIG.OUTPUT_FORMAT === 'EMCEE_SCRIPT' &&
+    getTargetOutputFormat_(target) === 'EMCEE_SCRIPT' &&
     (options.forcePatch || CONFIG.SYNC_MODE === 'PATCH_BY_SYNC_ID') &&
-    patchEmceeScriptBySyncId_(body, section, rows, context)
+    patchEmceeScriptBySyncId_(body, section, rows, context, target)
   ) {
     return;
   }
@@ -30,8 +30,8 @@ function replaceContentBetweenMarkers_(body, startMarker, endMarker, rows, conte
     insertIndex = insertLastUpdated_(body, insertIndex);
   }
 
-  if (CONFIG.OUTPUT_FORMAT === 'EMCEE_SCRIPT') {
-    insertIndex = insertEmceeScriptTable_(body, insertIndex, rows);
+  if (getTargetOutputFormat_(target) === 'EMCEE_SCRIPT') {
+    insertIndex = insertEmceeScriptTable_(body, insertIndex, rows, target);
   } else {
     insertIndex = insertRawTable_(body, insertIndex, rows);
   }
