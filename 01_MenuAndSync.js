@@ -6,6 +6,7 @@ function onOpen() {
   const emceeColumnMenu = SpreadsheetApp.getUi()
     .createMenu('EMCEE Script')
     .addItem(getCheckedMenuLabel_('Stream', isTargetColumnVisible_('EMCEE_SCRIPT', 'STREAM')), 'toggleEmceeScriptStreamLine')
+    .addItem(getCheckedMenuLabel_('Phonetic Spelling', isTargetColumnVisible_('EMCEE_SCRIPT', 'PHONETIC')), 'toggleEmceeScriptPhoneticLine')
     .addItem(getCheckedMenuLabel_('Honor', isTargetColumnVisible_('EMCEE_SCRIPT', 'HONOR')), 'toggleEmceeScriptHonorLine')
     .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'ADVISER')), 'toggleEmceeScriptAdviserLine')
     .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'CO_ADVISER')), 'toggleEmceeScriptCoAdviserLine')
@@ -13,6 +14,7 @@ function onOpen() {
   const slideDeckColumnMenu = SpreadsheetApp.getUi()
     .createMenu('Slide Deck')
     .addItem(getCheckedMenuLabel_('Stream', isTargetColumnVisible_('SLIDE_DECK', 'STREAM')), 'toggleSlideDeckStreamLine')
+    .addItem(getCheckedMenuLabel_('Phonetic Spelling', isTargetColumnVisible_('SLIDE_DECK', 'PHONETIC')), 'toggleSlideDeckPhoneticLine')
     .addItem(getCheckedMenuLabel_('Honor', isTargetColumnVisible_('SLIDE_DECK', 'HONOR')), 'toggleSlideDeckHonorLine')
     .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('SLIDE_DECK', 'ADVISER')), 'toggleSlideDeckAdviserLine')
     .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('SLIDE_DECK', 'CO_ADVISER')), 'toggleSlideDeckCoAdviserLine')
@@ -164,6 +166,10 @@ function toggleEmceeScriptStreamLine() {
   toggleTargetColumnVisible_('EMCEE_SCRIPT', 'STREAM');
 }
 
+function toggleEmceeScriptPhoneticLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'PHONETIC');
+}
+
 function toggleEmceeScriptHonorLine() {
   toggleTargetColumnVisible_('EMCEE_SCRIPT', 'HONOR');
 }
@@ -182,6 +188,10 @@ function toggleEmceeScriptAwardsReceivedLine() {
 
 function toggleSlideDeckStreamLine() {
   toggleTargetColumnVisible_('SLIDE_DECK', 'STREAM');
+}
+
+function toggleSlideDeckPhoneticLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'PHONETIC');
 }
 
 function toggleSlideDeckHonorLine() {

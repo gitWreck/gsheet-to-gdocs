@@ -118,10 +118,11 @@ function buildEmceeStudentLines_(row, headerMap, target) {
   const columns = CONFIG.EMCEE_COLUMNS;
   const lines = [];
   let fullname = getValueByHeader_(row, headerMap, columns.FULLNAME);
+  const phonetic = getValueByHeader_(row, headerMap, columns.PHONETIC);
   const stream = getValueByHeader_(row, headerMap, columns.STREAM);
   const honor = getValueByHeader_(row, headerMap, columns.HONOR);
   const awardsReceived = getValueByConfiguredHeader_(row, headerMap, columns.AWARDS_RECEIVED);
-  let adviser = getValueByHeader_(row, headerMap, columns.ADVISER);
+  let adviser = getValueByConfiguredHeader_(row, headerMap, columns.ADVISER);
   let coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
   const syncId = getValueByHeader_(row, headerMap, columns.SYNC_ID);
@@ -141,6 +142,10 @@ function buildEmceeStudentLines_(row, headerMap, target) {
 
   if (fullname) {
     lines.push(createStudentLine_(fullname));
+  }
+
+  if (isTargetColumnVisible_(getTargetKey_(target), 'PHONETIC') && phonetic) {
+    lines.push(createStudentLine_(phonetic, CONFIG.PHONETIC_TEXT_COLOR));
   }
 
   if (!CONFIG.INCLUDE_STUDENT_DETAIL_LINES) {
@@ -167,7 +172,19 @@ function buildEmceeStudentLines_(row, headerMap, target) {
     lines.push(createStudentLine_('Awards Received: ' + awardsReceived));
   }
 
+  addSpacerLineForSingleVisibleDetail_(lines);
+
   return lines.length ? lines : [''];
+}
+
+function addSpacerLineForSingleVisibleDetail_(lines) {
+  const visibleLines = lines.filter(function(line) {
+    return !line.hidden && getStudentLineText_(line).trim() !== '';
+  });
+
+  if (visibleLines.length === 1) {
+    lines.push(createStudentLine_(''));
+  }
 }
 
 function createStudentLine_(text, color, italic, hidden) {
@@ -263,7 +280,8 @@ function appendStudentEmceeRow_(table, number, student) {
   styleEmceeCell_(numberCell, {
     bold: false,
     italic: false,
-    alignment: DocumentApp.HorizontalAlignment.CENTER
+    alignment: DocumentApp.HorizontalAlignment.CENTER,
+    textColor: student.textColor || CONFIG.TEXT_COLOR
   });
   styleEmceeCell_(nameCell, {
     bold: false,

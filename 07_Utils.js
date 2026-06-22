@@ -189,6 +189,10 @@ function getTargetColumnDefault_(targetKey, columnKey) {
     return CONFIG.INCLUDE_STREAM_LINE;
   }
 
+  if (columnKey === 'PHONETIC') {
+    return false;
+  }
+
   if (columnKey === 'HONOR') {
     return CONFIG.INCLUDE_HONOR_LINE;
   }
@@ -221,6 +225,7 @@ function getTargetDisplayName_(targetKey) {
 function getColumnDisplayName_(columnKey) {
   const names = {
     STREAM: 'Stream',
+    PHONETIC: 'Phonetic Spelling',
     HONOR: 'Honor',
     ADVISER: 'Adviser',
     CO_ADVISER: 'Co-adviser',
