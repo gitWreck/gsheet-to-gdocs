@@ -27,8 +27,8 @@ const CONFIG = {
       outputFormat: 'EMCEE_SCRIPT',
       startMarker: '{{STUDENT_TABLE_START}}',
       endMarker: '{{STUDENT_TABLE_END}}',
-      includeFinalAwardsLine: false,
-      includeDostScholarshipAwardsLine: false,
+      includeFinalAwardsLine: true,
+      includeDostScholarshipAwardsLine: true,
       includeOrgAwardsLine: false,
       includeAdditionalAwardsLine: true
     },
@@ -42,7 +42,7 @@ const CONFIG = {
       includeFinalAwardsLine: true,
       includeDostScholarshipAwardsLine: true,
       includeOrgAwardsLine: true,
-      includeAdditionalAwardsLine: false
+      includeAdditionalAwardsLine: true
     }
   ],
   LOG_SHEET_NAME: 'Log',
@@ -75,10 +75,22 @@ const CONFIG = {
     ADVISER: 'ADVISER (FINAL for slide deck and script)',
     CO_ADVISER: 'Co-adviser(s) (Final)',
     HONOR: 'With Latin Honor/Faculty Award for Academic Excellence',
-    FINAL_AWARDS: 'FINAL AWARDS (FOR SLIDE DECK)',
+    FINAL_AWARDS: [
+      'Offical UPLB/CFNR Awards (Latin Honor/Faculty Award/OSLA/Pahinungod)',
+      'Offical UPLB/CFNR Awards (Latin Honor/Faculty Award/\nOSLA/Pahinungod)',
+      'FINAL AWARDS (FOR SLIDE DECK)',
+      'With Latin Honor/Faculty Award for Academic Excellence'
+    ],
     DOST_SCHOLARSHIP_AWARDS: 'DOST SCHOLARSHIP AWARDS',
     ORG_AWARDS: 'ORG AWARDS (FOR SLIDE DECK)',
-    ADDITIONAL_AWARDS: 'ADDITIONAL AWARDS (FOR EMCEE SCRIPT)',
+    ADDITIONAL_AWARDS: [
+      'ADDITIONAL AWARDS for EMCEE SCRIPT',
+      'ADDITIONAL AWARDS (FOR EMCEE SCRIPT)'
+    ],
+    SLIDE_DECK_ADDITIONAL_AWARDS: [
+      'ADDITIONAL AWARDS for SLIDE DECK',
+      'ADDITIONAL AWARDS (FOR SLIDE DECK)'
+    ],
     ATTENDANCE_STATUS: ['Attending Recognition', 'Attendance Status', 'Attendance', 'Not Attending'],
     PUBLISH_INFO_CONSENT: 'Allow CFNR & UPLB to publish info about graduation (GForm)',
     STREAM_COLOR: ['Stream Text Color', 'Stream Color'],
@@ -113,11 +125,11 @@ const CONFIG = {
     'Co-adviser(s) (Final)',
     'Gender',
     'Allow CFNR & UPLB to publish info about graduation (GForm)',
-    'With Latin Honor/Faculty Award for Academic Excellence',
-    'FINAL AWARDS (FOR SLIDE DECK)',
+    'Offical UPLB/CFNR Awards (Latin Honor/Faculty Award/OSLA/Pahinungod)',
     'DOST SCHOLARSHIP AWARDS',
+    'ADDITIONAL AWARDS for SLIDE DECK',
     'ORG AWARDS (FOR SLIDE DECK)',
-    'ADDITIONAL AWARDS (FOR EMCEE SCRIPT)',
+    'ADDITIONAL AWARDS for EMCEE SCRIPT',
     'Link to Sablay Photo',
     'Attending Recognition',
     'Attendance Status',

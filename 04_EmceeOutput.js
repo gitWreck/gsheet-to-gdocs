@@ -121,11 +121,10 @@ function buildEmceeStudentLines_(row, headerMap, target) {
   let fullname = getValueByHeader_(row, headerMap, columns.FULLNAME);
   const phonetic = getValueByHeader_(row, headerMap, columns.PHONETIC);
   const stream = getValueByHeader_(row, headerMap, columns.STREAM);
-  const honor = getValueByHeader_(row, headerMap, columns.HONOR);
   const finalAwards = getValueByConfiguredHeader_(row, headerMap, columns.FINAL_AWARDS);
   const dostScholarshipAwards = getValueByConfiguredHeader_(row, headerMap, columns.DOST_SCHOLARSHIP_AWARDS);
   const orgAwards = getValueByConfiguredHeader_(row, headerMap, columns.ORG_AWARDS);
-  const additionalAwards = getValueByConfiguredHeader_(row, headerMap, columns.ADDITIONAL_AWARDS);
+  const additionalAwards = getValueByConfiguredHeader_(row, headerMap, getAdditionalAwardsColumnForTarget_(target));
   let adviser = getValueByConfiguredHeader_(row, headerMap, columns.ADVISER);
   let coAdviser = getValueByConfiguredHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
@@ -160,8 +159,20 @@ function buildEmceeStudentLines_(row, headerMap, target) {
     lines.push(createStudentLine_(stream, streamColor));
   }
 
-  if (isTargetColumnVisible_(getTargetKey_(target), 'HONOR') && honor) {
-    lines.push(createStudentLine_(honor, '', true));
+  if (isTargetColumnVisible_(getTargetKey_(target), 'FINAL_AWARDS') && finalAwards) {
+    lines.push(createStudentLine_(finalAwards, '', true));
+  }
+
+  if (isTargetColumnVisible_(getTargetKey_(target), 'DOST_SCHOLARSHIP_AWARDS') && dostScholarshipAwards) {
+    lines.push(createStudentLine_(dostScholarshipAwards));
+  }
+
+  if (isTargetColumnVisible_(getTargetKey_(target), 'ADDITIONAL_AWARDS') && additionalAwards) {
+    lines.push(createStudentLine_(additionalAwards));
+  }
+
+  if (isTargetColumnVisible_(getTargetKey_(target), 'ORG_AWARDS') && orgAwards) {
+    lines.push(createStudentLine_(orgAwards));
   }
 
   if (isTargetColumnVisible_(getTargetKey_(target), 'ADVISER') && adviser) {
@@ -172,25 +183,15 @@ function buildEmceeStudentLines_(row, headerMap, target) {
     lines.push(createStudentLine_('Co-adviser: ' + coAdviser));
   }
 
-  if (isTargetColumnVisible_(getTargetKey_(target), 'FINAL_AWARDS') && finalAwards) {
-    lines.push(createStudentLine_('Final Awards: ' + finalAwards));
-  }
-
-  if (isTargetColumnVisible_(getTargetKey_(target), 'DOST_SCHOLARSHIP_AWARDS') && dostScholarshipAwards) {
-    lines.push(createStudentLine_(dostScholarshipAwards));
-  }
-
-  if (isTargetColumnVisible_(getTargetKey_(target), 'ORG_AWARDS') && orgAwards) {
-    lines.push(createStudentLine_(orgAwards));
-  }
-
-  if (isTargetColumnVisible_(getTargetKey_(target), 'ADDITIONAL_AWARDS') && additionalAwards) {
-    lines.push(createStudentLine_('Additional Awards: ' + additionalAwards));
-  }
-
   addSpacerLineForSingleVisibleDetail_(lines);
 
   return lines.length ? lines : [''];
+}
+
+function getAdditionalAwardsColumnForTarget_(target) {
+  return getTargetKey_(target) === 'SLIDE_DECK'
+    ? CONFIG.EMCEE_COLUMNS.SLIDE_DECK_ADDITIONAL_AWARDS
+    : CONFIG.EMCEE_COLUMNS.ADDITIONAL_AWARDS;
 }
 
 function addSpacerLineForSingleVisibleDetail_(lines) {

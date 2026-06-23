@@ -173,6 +173,10 @@ function isManualSyncContext_(context) {
 }
 
 function isTargetColumnVisible_(targetKey, columnKey) {
+  if (!isTargetColumnAllowed_(targetKey, columnKey)) {
+    return false;
+  }
+
   const defaultValue = getTargetColumnDefault_(targetKey, columnKey);
   const value = PropertiesService.getDocumentProperties().getProperty(
     getTargetColumnPropertyKey_(targetKey, columnKey)
@@ -183,6 +187,34 @@ function isTargetColumnVisible_(targetKey, columnKey) {
   }
 
   return value === 'true';
+}
+
+function isTargetColumnAllowed_(targetKey, columnKey) {
+  const allowedColumnsByTarget = {
+    EMCEE_SCRIPT: {
+      PHONETIC: true,
+      FINAL_AWARDS: true,
+      DOST_SCHOLARSHIP_AWARDS: true,
+      ADDITIONAL_AWARDS: true,
+      ADVISER: true,
+      CO_ADVISER: true
+    },
+    SLIDE_DECK: {
+      FINAL_AWARDS: true,
+      DOST_SCHOLARSHIP_AWARDS: true,
+      ADDITIONAL_AWARDS: true,
+      ORG_AWARDS: true,
+      ADVISER: true,
+      CO_ADVISER: true
+    }
+  };
+  const targetColumns = allowedColumnsByTarget[String(targetKey || 'DEFAULT').toUpperCase()];
+
+  if (!targetColumns) {
+    return true;
+  }
+
+  return Boolean(targetColumns[String(columnKey || '').toUpperCase()]);
 }
 
 function toggleTargetColumnVisible_(targetKey, columnKey) {
@@ -291,7 +323,7 @@ function getColumnDisplayName_(columnKey) {
     HONOR: 'Honor',
     ADVISER: 'Adviser',
     CO_ADVISER: 'Co-adviser',
-    FINAL_AWARDS: 'Final Awards',
+    FINAL_AWARDS: 'Official UPLB/CFNR Awards',
     DOST_SCHOLARSHIP_AWARDS: 'DOST Scholarship Awards',
     ORG_AWARDS: 'Org Awards',
     ADDITIONAL_AWARDS: 'Additional Awards'
