@@ -11,6 +11,7 @@ function onOpen() {
     .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'ADVISER')), 'toggleEmceeScriptAdviserLine')
     .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'CO_ADVISER')), 'toggleEmceeScriptCoAdviserLine')
     .addItem(getCheckedMenuLabel_('Final Awards', isTargetColumnVisible_('EMCEE_SCRIPT', 'FINAL_AWARDS')), 'toggleEmceeScriptFinalAwardsLine')
+    .addItem(getCheckedMenuLabel_('DOST Scholarship Awards', isTargetColumnVisible_('EMCEE_SCRIPT', 'DOST_SCHOLARSHIP_AWARDS')), 'toggleEmceeScriptDostScholarshipAwardsLine')
     .addItem(getCheckedMenuLabel_('Org Awards', isTargetColumnVisible_('EMCEE_SCRIPT', 'ORG_AWARDS')), 'toggleEmceeScriptOrgAwardsLine')
     .addItem(getCheckedMenuLabel_('Additional Awards', isTargetColumnVisible_('EMCEE_SCRIPT', 'ADDITIONAL_AWARDS')), 'toggleEmceeScriptAdditionalAwardsLine')
     .addItem(getCheckedMenuLabel_('Private Info Highlight', isTargetPrivateRowHighlightEnabled_('EMCEE_SCRIPT')), 'toggleEmceeScriptPrivateRowHighlight');
@@ -22,6 +23,7 @@ function onOpen() {
     .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('SLIDE_DECK', 'ADVISER')), 'toggleSlideDeckAdviserLine')
     .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('SLIDE_DECK', 'CO_ADVISER')), 'toggleSlideDeckCoAdviserLine')
     .addItem(getCheckedMenuLabel_('Final Awards', isTargetColumnVisible_('SLIDE_DECK', 'FINAL_AWARDS')), 'toggleSlideDeckFinalAwardsLine')
+    .addItem(getCheckedMenuLabel_('DOST Scholarship Awards', isTargetColumnVisible_('SLIDE_DECK', 'DOST_SCHOLARSHIP_AWARDS')), 'toggleSlideDeckDostScholarshipAwardsLine')
     .addItem(getCheckedMenuLabel_('Org Awards', isTargetColumnVisible_('SLIDE_DECK', 'ORG_AWARDS')), 'toggleSlideDeckOrgAwardsLine')
     .addItem(getCheckedMenuLabel_('Additional Awards', isTargetColumnVisible_('SLIDE_DECK', 'ADDITIONAL_AWARDS')), 'toggleSlideDeckAdditionalAwardsLine');
   const columnVisibilityMenu = SpreadsheetApp.getUi()
@@ -46,20 +48,20 @@ function onOpen() {
 }
 
 function syncStudentTableToDoc() {
-  syncDocTargetByKey_('EMCEE_SCRIPT', createSyncContext_('MANUAL_REBUILD', null), {
-    forceRebuild: true
+  syncDocTargetByKey_('EMCEE_SCRIPT', createSyncContext_('MANUAL_PATCH', null), {
+    forcePatch: true
   });
 }
 
 function syncSlideDeckToDoc() {
-  syncDocTargetByKey_('SLIDE_DECK', createSyncContext_('MANUAL_REBUILD', null), {
-    forceRebuild: true
+  syncDocTargetByKey_('SLIDE_DECK', createSyncContext_('MANUAL_PATCH', null), {
+    forcePatch: true
   });
 }
 
 function syncAllStudentDocsToDocs() {
-  syncStudentTableToDoc_(createSyncContext_('MANUAL_REBUILD', null), {
-    forceRebuild: true
+  syncStudentTableToDoc_(createSyncContext_('MANUAL_PATCH', null), {
+    forcePatch: true
   });
 }
 
@@ -110,7 +112,7 @@ function syncDocTarget_(target, context, options) {
   }
 
   const lock = LockService.getScriptLock();
-  const lockWaitMs = context && context.source === 'MANUAL_MENU'
+  const lockWaitMs = context && isManualSyncContext_(context)
     ? CONFIG.MANUAL_LOCK_WAIT_MS
     : CONFIG.TRIGGER_LOCK_WAIT_MS;
   const hasLock = lock.tryLock(lockWaitMs);
@@ -129,7 +131,7 @@ function syncDocTarget_(target, context, options) {
     );
 
     const rows = getStudentData_();
-    const doc = DocumentApp.openById(target.docId);
+    const doc = openDocumentByIdWithRetry_(target.docId, target.name);
     const body = doc.getBody();
 
     replaceContentBetweenMarkers_(
@@ -142,12 +144,13 @@ function syncDocTarget_(target, context, options) {
       options
     );
 
-    doc.saveAndClose();
+    saveAndCloseDocumentWithRetry_(doc, target.name);
     logAction_('SYNC_DONE', context, target.name + ' synced to Google Docs.');
     notifyUser_(target.name + ' synced to Google Docs.');
   } catch (error) {
-    logAction_('SYNC_ERROR', context, target.name + ': ' + error.message);
-    throw error;
+    const errorMessage = target.name + ' (' + target.docId + '): ' + error.message;
+    logAction_('SYNC_ERROR', context, errorMessage);
+    throw new Error(errorMessage);
   } finally {
     lock.releaseLock();
   }
@@ -191,6 +194,10 @@ function toggleEmceeScriptFinalAwardsLine() {
   toggleTargetColumnVisible_('EMCEE_SCRIPT', 'FINAL_AWARDS');
 }
 
+function toggleEmceeScriptDostScholarshipAwardsLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'DOST_SCHOLARSHIP_AWARDS');
+}
+
 function toggleEmceeScriptOrgAwardsLine() {
   toggleTargetColumnVisible_('EMCEE_SCRIPT', 'ORG_AWARDS');
 }
@@ -225,6 +232,10 @@ function toggleSlideDeckCoAdviserLine() {
 
 function toggleSlideDeckFinalAwardsLine() {
   toggleTargetColumnVisible_('SLIDE_DECK', 'FINAL_AWARDS');
+}
+
+function toggleSlideDeckDostScholarshipAwardsLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'DOST_SCHOLARSHIP_AWARDS');
 }
 
 function toggleSlideDeckOrgAwardsLine() {

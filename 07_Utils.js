@@ -141,6 +141,7 @@ function getDocTargets_() {
     startMarker: CONFIG.START_MARKER,
     endMarker: CONFIG.END_MARKER,
     includeFinalAwardsLine: false,
+    includeDostScholarshipAwardsLine: false,
     includeOrgAwardsLine: false,
     includeAdditionalAwardsLine: true
   }];
@@ -165,6 +166,10 @@ function getTargetKey_(target) {
 
 function getTargetOutputFormat_(target) {
   return target && target.outputFormat ? target.outputFormat : CONFIG.OUTPUT_FORMAT;
+}
+
+function isManualSyncContext_(context) {
+  return context && String(context.source || '').indexOf('MANUAL_') === 0;
 }
 
 function isTargetColumnVisible_(targetKey, columnKey) {
@@ -249,6 +254,10 @@ function getTargetColumnDefault_(targetKey, columnKey) {
     return Boolean(target && target.includeFinalAwardsLine);
   }
 
+  if (columnKey === 'DOST_SCHOLARSHIP_AWARDS') {
+    return Boolean(target && target.includeDostScholarshipAwardsLine);
+  }
+
   if (columnKey === 'ORG_AWARDS') {
     return Boolean(target && target.includeOrgAwardsLine);
   }
@@ -283,6 +292,7 @@ function getColumnDisplayName_(columnKey) {
     ADVISER: 'Adviser',
     CO_ADVISER: 'Co-adviser',
     FINAL_AWARDS: 'Final Awards',
+    DOST_SCHOLARSHIP_AWARDS: 'DOST Scholarship Awards',
     ORG_AWARDS: 'Org Awards',
     ADDITIONAL_AWARDS: 'Additional Awards'
   };
@@ -383,6 +393,42 @@ function notifyUser_(message) {
   } catch (error) {
     Logger.log(message);
   }
+}
+
+function openDocumentByIdWithRetry_(docId, targetName) {
+  return runDocumentOperationWithRetry_(
+    'Open ' + (targetName || 'Google Doc') + ' (' + docId + ')',
+    function() {
+      return DocumentApp.openById(docId);
+    }
+  );
+}
+
+function saveAndCloseDocumentWithRetry_(doc, targetName) {
+  return runDocumentOperationWithRetry_(
+    'Save ' + (targetName || 'Google Doc'),
+    function() {
+      doc.saveAndClose();
+    }
+  );
+}
+
+function runDocumentOperationWithRetry_(label, operation) {
+  const maxAttempts = 3;
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return operation();
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxAttempts) {
+        Utilities.sleep(1000 * attempt);
+      }
+    }
+  }
+
+  throw new Error(label + ' failed after ' + maxAttempts + ' attempts: ' + lastError.message);
 }
 
 function getRequestedSyncMode_(options) {

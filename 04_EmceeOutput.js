@@ -123,10 +123,11 @@ function buildEmceeStudentLines_(row, headerMap, target) {
   const stream = getValueByHeader_(row, headerMap, columns.STREAM);
   const honor = getValueByHeader_(row, headerMap, columns.HONOR);
   const finalAwards = getValueByConfiguredHeader_(row, headerMap, columns.FINAL_AWARDS);
+  const dostScholarshipAwards = getValueByConfiguredHeader_(row, headerMap, columns.DOST_SCHOLARSHIP_AWARDS);
   const orgAwards = getValueByConfiguredHeader_(row, headerMap, columns.ORG_AWARDS);
   const additionalAwards = getValueByConfiguredHeader_(row, headerMap, columns.ADDITIONAL_AWARDS);
   let adviser = getValueByConfiguredHeader_(row, headerMap, columns.ADVISER);
-  let coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
+  let coAdviser = getValueByConfiguredHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
   const syncId = getValueByHeader_(row, headerMap, columns.SYNC_ID);
 
@@ -175,8 +176,12 @@ function buildEmceeStudentLines_(row, headerMap, target) {
     lines.push(createStudentLine_('Final Awards: ' + finalAwards));
   }
 
+  if (isTargetColumnVisible_(getTargetKey_(target), 'DOST_SCHOLARSHIP_AWARDS') && dostScholarshipAwards) {
+    lines.push(createStudentLine_(dostScholarshipAwards));
+  }
+
   if (isTargetColumnVisible_(getTargetKey_(target), 'ORG_AWARDS') && orgAwards) {
-    lines.push(createStudentLine_('Org Awards: ' + orgAwards));
+    lines.push(createStudentLine_(orgAwards));
   }
 
   if (isTargetColumnVisible_(getTargetKey_(target), 'ADDITIONAL_AWARDS') && additionalAwards) {
