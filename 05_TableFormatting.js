@@ -17,10 +17,18 @@ function insertRawTable_(body, insertIndex, rows) {
 
 function formatStudentTable_(table) {
   const rowCount = table.getNumRows();
+  const publishInfoColumnIndex = getRawTableColumnIndex_(
+    table,
+    CONFIG.EMCEE_COLUMNS.PUBLISH_INFO_CONSENT
+  );
 
   for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
     const row = table.getRow(rowIndex);
     const cellCount = row.getNumCells();
+    const isPrivateRow = rowIndex > 0 &&
+      publishInfoColumnIndex !== -1 &&
+      publishInfoColumnIndex < cellCount &&
+      isPublishInfoDeniedValue_(row.getCell(publishInfoColumnIndex).getText());
 
     for (let cellIndex = 0; cellIndex < cellCount; cellIndex++) {
       const cell = row.getCell(cellIndex);
@@ -50,9 +58,32 @@ function formatStudentTable_(table) {
 
       if (rowIndex === 0) {
         cell.setBackgroundColor(CONFIG.HEADER_BACKGROUND);
+      } else if (isPrivateRow) {
+        cell.setBackgroundColor(CONFIG.PRIVATE_ROW_BACKGROUND_COLOR);
+        text.setForegroundColor(CONFIG.PRIVATE_ROW_TEXT_COLOR);
       }
     }
   }
+}
+
+function getRawTableColumnIndex_(table, headerConfig) {
+  if (!table || table.getNumRows() < 1) {
+    return -1;
+  }
+
+  const headers = Array.isArray(headerConfig) ? headerConfig : [headerConfig];
+  const headerRow = table.getRow(0);
+
+  for (let cellIndex = 0; cellIndex < headerRow.getNumCells(); cellIndex++) {
+    const normalizedHeader = normalizeKey_(headerRow.getCell(cellIndex).getText());
+    for (let headerIndex = 0; headerIndex < headers.length; headerIndex++) {
+      if (normalizedHeader === normalizeKey_(headers[headerIndex])) {
+        return cellIndex;
+      }
+    }
+  }
+
+  return -1;
 }
 
 function styleEmceeCell_(cell, options) {
@@ -60,6 +91,9 @@ function styleEmceeCell_(cell, options) {
   cell.setPaddingBottom(2);
   cell.setPaddingLeft(4);
   cell.setPaddingRight(4);
+  if (options.backgroundColor) {
+    cell.setBackgroundColor(options.backgroundColor);
+  }
 
   const text = cell.editAsText();
   text.setFontFamily(CONFIG.EMCEE_FONT_FAMILY);

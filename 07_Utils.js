@@ -69,6 +69,17 @@ function isTruthyMarker_(value) {
   return ['yes', 'y', 'true', '1', 'teal', 'color'].indexOf(normalized) !== -1;
 }
 
+function isPublishInfoDeniedValue_(value) {
+  const normalized = normalizeKey_(value);
+  if (!normalized) {
+    return false;
+  }
+
+  return CONFIG.PUBLISH_INFO_DENIED_VALUES.some(function(deniedValue) {
+    return normalized === normalizeKey_(deniedValue);
+  });
+}
+
 function normalizeColorValue_(value) {
   const normalized = normalizeKey_(value);
   const namedColors = {
@@ -129,7 +140,9 @@ function getDocTargets_() {
     outputFormat: CONFIG.OUTPUT_FORMAT,
     startMarker: CONFIG.START_MARKER,
     endMarker: CONFIG.END_MARKER,
-    includeAwardsReceivedLine: false
+    includeFinalAwardsLine: false,
+    includeOrgAwardsLine: false,
+    includeAdditionalAwardsLine: true
   }];
 }
 
@@ -182,6 +195,33 @@ function toggleTargetColumnVisible_(targetKey, columnKey) {
   );
 }
 
+function isTargetPrivateRowHighlightEnabled_(targetKey) {
+  const value = PropertiesService.getDocumentProperties().getProperty(
+    getTargetPrivateRowHighlightPropertyKey_(targetKey)
+  );
+
+  if (value === null) {
+    return true;
+  }
+
+  return value === 'true';
+}
+
+function toggleTargetPrivateRowHighlight_(targetKey) {
+  const nextValue = !isTargetPrivateRowHighlightEnabled_(targetKey);
+  setBooleanProperty_(getTargetPrivateRowHighlightPropertyKey_(targetKey), nextValue);
+  logAction_(
+    'SETTING_CHANGED',
+    createSyncContext_('MENU_SETTING', null),
+    getTargetDisplayName_(targetKey) + ' Private Info Highlight: ' +
+      (nextValue ? 'ON' : 'OFF')
+  );
+  notifyUser_(
+    getTargetDisplayName_(targetKey) + ' Private Info Highlight is now ' +
+      (nextValue ? 'ON' : 'OFF') + '. Reload Sheet to refresh menu label.'
+  );
+}
+
 function getTargetColumnDefault_(targetKey, columnKey) {
   const target = getDocTargetByKey_(targetKey);
 
@@ -205,8 +245,16 @@ function getTargetColumnDefault_(targetKey, columnKey) {
     return CONFIG.INCLUDE_CO_ADVISER_LINE;
   }
 
-  if (columnKey === 'AWARDS_RECEIVED') {
-    return Boolean(target && target.includeAwardsReceivedLine);
+  if (columnKey === 'FINAL_AWARDS') {
+    return Boolean(target && target.includeFinalAwardsLine);
+  }
+
+  if (columnKey === 'ORG_AWARDS') {
+    return Boolean(target && target.includeOrgAwardsLine);
+  }
+
+  if (columnKey === 'ADDITIONAL_AWARDS') {
+    return Boolean(target && target.includeAdditionalAwardsLine);
   }
 
   return true;
@@ -215,6 +263,11 @@ function getTargetColumnDefault_(targetKey, columnKey) {
 function getTargetColumnPropertyKey_(targetKey, columnKey) {
   return 'TARGET_' + String(targetKey || 'DEFAULT').toUpperCase() +
     '_SHOW_' + String(columnKey || '').toUpperCase();
+}
+
+function getTargetPrivateRowHighlightPropertyKey_(targetKey) {
+  return 'TARGET_' + String(targetKey || 'DEFAULT').toUpperCase() +
+    '_PRIVATE_ROW_HIGHLIGHT';
 }
 
 function getTargetDisplayName_(targetKey) {
@@ -229,7 +282,9 @@ function getColumnDisplayName_(columnKey) {
     HONOR: 'Honor',
     ADVISER: 'Adviser',
     CO_ADVISER: 'Co-adviser',
-    AWARDS_RECEIVED: 'Awards Received'
+    FINAL_AWARDS: 'Final Awards',
+    ORG_AWARDS: 'Org Awards',
+    ADDITIONAL_AWARDS: 'Additional Awards'
   };
 
   return names[columnKey] || String(columnKey || 'Column');

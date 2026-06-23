@@ -10,7 +10,10 @@ function onOpen() {
     .addItem(getCheckedMenuLabel_('Honor', isTargetColumnVisible_('EMCEE_SCRIPT', 'HONOR')), 'toggleEmceeScriptHonorLine')
     .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'ADVISER')), 'toggleEmceeScriptAdviserLine')
     .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('EMCEE_SCRIPT', 'CO_ADVISER')), 'toggleEmceeScriptCoAdviserLine')
-    .addItem(getCheckedMenuLabel_('Awards Received', isTargetColumnVisible_('EMCEE_SCRIPT', 'AWARDS_RECEIVED')), 'toggleEmceeScriptAwardsReceivedLine');
+    .addItem(getCheckedMenuLabel_('Final Awards', isTargetColumnVisible_('EMCEE_SCRIPT', 'FINAL_AWARDS')), 'toggleEmceeScriptFinalAwardsLine')
+    .addItem(getCheckedMenuLabel_('Org Awards', isTargetColumnVisible_('EMCEE_SCRIPT', 'ORG_AWARDS')), 'toggleEmceeScriptOrgAwardsLine')
+    .addItem(getCheckedMenuLabel_('Additional Awards', isTargetColumnVisible_('EMCEE_SCRIPT', 'ADDITIONAL_AWARDS')), 'toggleEmceeScriptAdditionalAwardsLine')
+    .addItem(getCheckedMenuLabel_('Private Info Highlight', isTargetPrivateRowHighlightEnabled_('EMCEE_SCRIPT')), 'toggleEmceeScriptPrivateRowHighlight');
   const slideDeckColumnMenu = SpreadsheetApp.getUi()
     .createMenu('Slide Deck')
     .addItem(getCheckedMenuLabel_('Stream', isTargetColumnVisible_('SLIDE_DECK', 'STREAM')), 'toggleSlideDeckStreamLine')
@@ -18,7 +21,9 @@ function onOpen() {
     .addItem(getCheckedMenuLabel_('Honor', isTargetColumnVisible_('SLIDE_DECK', 'HONOR')), 'toggleSlideDeckHonorLine')
     .addItem(getCheckedMenuLabel_('Adviser', isTargetColumnVisible_('SLIDE_DECK', 'ADVISER')), 'toggleSlideDeckAdviserLine')
     .addItem(getCheckedMenuLabel_('Co-adviser', isTargetColumnVisible_('SLIDE_DECK', 'CO_ADVISER')), 'toggleSlideDeckCoAdviserLine')
-    .addItem(getCheckedMenuLabel_('Awards Received', isTargetColumnVisible_('SLIDE_DECK', 'AWARDS_RECEIVED')), 'toggleSlideDeckAwardsReceivedLine');
+    .addItem(getCheckedMenuLabel_('Final Awards', isTargetColumnVisible_('SLIDE_DECK', 'FINAL_AWARDS')), 'toggleSlideDeckFinalAwardsLine')
+    .addItem(getCheckedMenuLabel_('Org Awards', isTargetColumnVisible_('SLIDE_DECK', 'ORG_AWARDS')), 'toggleSlideDeckOrgAwardsLine')
+    .addItem(getCheckedMenuLabel_('Additional Awards', isTargetColumnVisible_('SLIDE_DECK', 'ADDITIONAL_AWARDS')), 'toggleSlideDeckAdditionalAwardsLine');
   const columnVisibilityMenu = SpreadsheetApp.getUi()
     .createMenu('Column Visibility')
     .addSubMenu(emceeColumnMenu)
@@ -182,8 +187,20 @@ function toggleEmceeScriptCoAdviserLine() {
   toggleTargetColumnVisible_('EMCEE_SCRIPT', 'CO_ADVISER');
 }
 
-function toggleEmceeScriptAwardsReceivedLine() {
-  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'AWARDS_RECEIVED');
+function toggleEmceeScriptFinalAwardsLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'FINAL_AWARDS');
+}
+
+function toggleEmceeScriptOrgAwardsLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'ORG_AWARDS');
+}
+
+function toggleEmceeScriptAdditionalAwardsLine() {
+  toggleTargetColumnVisible_('EMCEE_SCRIPT', 'ADDITIONAL_AWARDS');
+}
+
+function toggleEmceeScriptPrivateRowHighlight() {
+  toggleTargetPrivateRowHighlight_('EMCEE_SCRIPT');
 }
 
 function toggleSlideDeckStreamLine() {
@@ -206,8 +223,16 @@ function toggleSlideDeckCoAdviserLine() {
   toggleTargetColumnVisible_('SLIDE_DECK', 'CO_ADVISER');
 }
 
-function toggleSlideDeckAwardsReceivedLine() {
-  toggleTargetColumnVisible_('SLIDE_DECK', 'AWARDS_RECEIVED');
+function toggleSlideDeckFinalAwardsLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'FINAL_AWARDS');
+}
+
+function toggleSlideDeckOrgAwardsLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'ORG_AWARDS');
+}
+
+function toggleSlideDeckAdditionalAwardsLine() {
+  toggleTargetColumnVisible_('SLIDE_DECK', 'ADDITIONAL_AWARDS');
 }
 
 function getCheckedMenuLabel_(label, enabled) {

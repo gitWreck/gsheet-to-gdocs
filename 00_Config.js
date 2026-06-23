@@ -27,7 +27,9 @@ const CONFIG = {
       outputFormat: 'EMCEE_SCRIPT',
       startMarker: '{{STUDENT_TABLE_START}}',
       endMarker: '{{STUDENT_TABLE_END}}',
-      includeAwardsReceivedLine: false
+      includeFinalAwardsLine: false,
+      includeOrgAwardsLine: false,
+      includeAdditionalAwardsLine: true
     },
     {
       key: 'SLIDE_DECK',
@@ -36,7 +38,9 @@ const CONFIG = {
       outputFormat: 'EMCEE_SCRIPT',
       startMarker: '{{STUDENT_TABLE_START}}',
       endMarker: '{{STUDENT_TABLE_END}}',
-      includeAwardsReceivedLine: true
+      includeFinalAwardsLine: true,
+      includeOrgAwardsLine: true,
+      includeAdditionalAwardsLine: false
     }
   ],
   LOG_SHEET_NAME: 'Log',
@@ -69,13 +73,20 @@ const CONFIG = {
     ADVISER: 'ADVISER (FINAL for slide deck and script)',
     CO_ADVISER: 'Co-adviser(s)',
     HONOR: 'With Latin Honor/Faculty Award for Academic Excellence',
-    AWARDS_RECEIVED: ['Awards Received (GForm)', 'Awards Received', 'Awards'],
+    FINAL_AWARDS: 'FINAL AWARDS (FOR SLIDE DECK)',
+    ORG_AWARDS: 'ORG AWARDS (FOR SLIDE DECK)',
+    ADDITIONAL_AWARDS: 'ADDITIONAL AWARDS (FOR EMCEE SCRIPT)',
     ATTENDANCE_STATUS: ['Attending Recognition', 'Attendance Status', 'Attendance', 'Not Attending'],
+    PUBLISH_INFO_CONSENT: 'Allow CFNR & UPLB to publish info about graduation (GForm)',
     STREAM_COLOR: ['Stream Text Color', 'Stream Color'],
     SHOW_STREAM_COLOR: ['Show Stream Color', 'Color Stream', 'Teal Stream']
   },
   NOT_ATTENDING_VALUES: ['not attending', 'no', 'false', 'n', 'absent'],
   NOT_ATTENDING_TEXT_COLOR: '#ff0000',
+  PUBLISH_INFO_DENIED_VALUES: ['no', 'false', 'n'],
+  PRIVATE_ROW_BACKGROUND_COLOR: '#ff0000',
+  PRIVATE_ROW_TEXT_COLOR: '#ffff00',
+  EMCEE_ROW_BACKGROUND_COLOR: '#ffffff',
   PHONETIC_TEXT_COLOR: '#38761d',
   DEFAULT_STREAM_TEXT_COLOR: '#008080',
   INCLUDE_STUDENT_DETAIL_LINES: true,
@@ -98,8 +109,11 @@ const CONFIG = {
     'Academic/Registration Adviser',
     'Co-adviser(s)',
     'Gender',
+    'Allow CFNR & UPLB to publish info about graduation (GForm)',
     'With Latin Honor/Faculty Award for Academic Excellence',
-    'Awards Received (GForm)',
+    'FINAL AWARDS (FOR SLIDE DECK)',
+    'ORG AWARDS (FOR SLIDE DECK)',
+    'ADDITIONAL AWARDS (FOR EMCEE SCRIPT)',
     'Link to Sablay Photo',
     'Attending Recognition',
     'Attendance Status',

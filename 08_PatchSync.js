@@ -162,7 +162,8 @@ function flattenEmceeStudents_(groups) {
           term: termGroup.term,
           degree: degreeGroup.degree,
           lines: student.lines,
-          textColor: student.textColor
+          textColor: student.textColor,
+          rowBackgroundColor: student.rowBackgroundColor
         });
         autoStudentNumber++;
       });
@@ -285,28 +286,17 @@ function updateExistingStudentRow_(existingRow, student) {
   if (existingRow.numberCell.getText() !== expectedNumber) {
     existingRow.numberCell.setText(expectedNumber);
     setCellWidth_(existingRow.numberCell, CONFIG.EMCEE_NUMBER_COLUMN_WIDTH);
-    styleEmceeCell_(existingRow.numberCell, {
-      bold: false,
-      italic: false,
-      alignment: DocumentApp.HorizontalAlignment.CENTER
-    });
     changed = true;
   }
 
-  if (currentText === expectedText) {
-    return changed;
+  if (currentText !== expectedText) {
+    existingRow.nameCell.setText(expectedText);
+    setCellWidth_(existingRow.nameCell, CONFIG.EMCEE_NAME_COLUMN_WIDTH);
+    changed = true;
   }
 
-  existingRow.nameCell.setText(expectedText);
-  setCellWidth_(existingRow.nameCell, CONFIG.EMCEE_NAME_COLUMN_WIDTH);
-  styleEmceeCell_(existingRow.nameCell, {
-    bold: false,
-    italic: false,
-    alignment: DocumentApp.HorizontalAlignment.LEFT,
-    textColor: student.textColor || CONFIG.TEXT_COLOR
-  });
-  applyStudentLineStyles_(existingRow.nameCell, student.lines, student.textColor);
-  return true;
+  styleStudentEmceeRow_(existingRow.numberCell, existingRow.nameCell, student);
+  return changed;
 }
 
 function removeDeletedStudentRows_(rowsById, expectedStudents) {

@@ -106,7 +106,8 @@ function buildEmceeGroups_(rows, target) {
       syncId: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.SYNC_ID),
       number: getValueByHeader_(row, headerMap, CONFIG.EMCEE_COLUMNS.NUMBER),
       lines: buildEmceeStudentLines_(row, headerMap, target),
-      textColor: getStudentTextColor_(row, headerMap)
+      textColor: getStudentTextColor_(row, headerMap, target),
+      rowBackgroundColor: getStudentRowBackgroundColor_(row, headerMap, target)
     });
     termGroup.count++;
   });
@@ -121,7 +122,9 @@ function buildEmceeStudentLines_(row, headerMap, target) {
   const phonetic = getValueByHeader_(row, headerMap, columns.PHONETIC);
   const stream = getValueByHeader_(row, headerMap, columns.STREAM);
   const honor = getValueByHeader_(row, headerMap, columns.HONOR);
-  const awardsReceived = getValueByConfiguredHeader_(row, headerMap, columns.AWARDS_RECEIVED);
+  const finalAwards = getValueByConfiguredHeader_(row, headerMap, columns.FINAL_AWARDS);
+  const orgAwards = getValueByConfiguredHeader_(row, headerMap, columns.ORG_AWARDS);
+  const additionalAwards = getValueByConfiguredHeader_(row, headerMap, columns.ADDITIONAL_AWARDS);
   let adviser = getValueByConfiguredHeader_(row, headerMap, columns.ADVISER);
   let coAdviser = getValueByHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
@@ -168,8 +171,16 @@ function buildEmceeStudentLines_(row, headerMap, target) {
     lines.push(createStudentLine_('Co-adviser: ' + coAdviser));
   }
 
-  if (isTargetColumnVisible_(getTargetKey_(target), 'AWARDS_RECEIVED') && awardsReceived) {
-    lines.push(createStudentLine_('Awards Received: ' + awardsReceived));
+  if (isTargetColumnVisible_(getTargetKey_(target), 'FINAL_AWARDS') && finalAwards) {
+    lines.push(createStudentLine_('Final Awards: ' + finalAwards));
+  }
+
+  if (isTargetColumnVisible_(getTargetKey_(target), 'ORG_AWARDS') && orgAwards) {
+    lines.push(createStudentLine_('Org Awards: ' + orgAwards));
+  }
+
+  if (isTargetColumnVisible_(getTargetKey_(target), 'ADDITIONAL_AWARDS') && additionalAwards) {
+    lines.push(createStudentLine_('Additional Awards: ' + additionalAwards));
   }
 
   addSpacerLineForSingleVisibleDetail_(lines);
@@ -196,7 +207,11 @@ function createStudentLine_(text, color, italic, hidden) {
   };
 }
 
-function getStudentTextColor_(row, headerMap) {
+function getStudentTextColor_(row, headerMap, target) {
+  if (isPrivateRowHighlightEnabledForTarget_(target) && isPublishInfoDenied_(row, headerMap)) {
+    return CONFIG.PRIVATE_ROW_TEXT_COLOR;
+  }
+
   const status = getValueByConfiguredHeader_(
     row,
     headerMap,
@@ -208,6 +223,25 @@ function getStudentTextColor_(row, headerMap) {
   }
 
   return '';
+}
+
+function getStudentRowBackgroundColor_(row, headerMap, target) {
+  return isPrivateRowHighlightEnabledForTarget_(target) && isPublishInfoDenied_(row, headerMap)
+    ? CONFIG.PRIVATE_ROW_BACKGROUND_COLOR
+    : '';
+}
+
+function isPrivateRowHighlightEnabledForTarget_(target) {
+  return isTargetPrivateRowHighlightEnabled_(getTargetKey_(target));
+}
+
+function isPublishInfoDenied_(row, headerMap) {
+  const value = getValueByConfiguredHeader_(
+    row,
+    headerMap,
+    CONFIG.EMCEE_COLUMNS.PUBLISH_INFO_CONSENT
+  );
+  return isPublishInfoDeniedValue_(value);
 }
 
 function getStreamTextColor_(row, headerMap) {
@@ -276,20 +310,33 @@ function appendStudentEmceeRow_(table, number, student) {
 
   setCellWidth_(numberCell, CONFIG.EMCEE_NUMBER_COLUMN_WIDTH);
   setCellWidth_(nameCell, CONFIG.EMCEE_NAME_COLUMN_WIDTH);
+  styleStudentEmceeRow_(numberCell, nameCell, student);
+}
 
+function styleStudentEmceeRow_(numberCell, nameCell, student) {
+  const textColor = student.textColor || CONFIG.TEXT_COLOR;
+  const backgroundColor = student.rowBackgroundColor || CONFIG.EMCEE_ROW_BACKGROUND_COLOR;
   styleEmceeCell_(numberCell, {
     bold: false,
     italic: false,
     alignment: DocumentApp.HorizontalAlignment.CENTER,
-    textColor: student.textColor || CONFIG.TEXT_COLOR
+    textColor: textColor,
+    backgroundColor: backgroundColor
   });
   styleEmceeCell_(nameCell, {
     bold: false,
     italic: false,
     alignment: DocumentApp.HorizontalAlignment.LEFT,
-    textColor: student.textColor || CONFIG.TEXT_COLOR
+    textColor: textColor,
+    backgroundColor: backgroundColor
   });
-  applyStudentLineStyles_(nameCell, student.lines, student.textColor);
+  applyStudentLineStyles_(
+    nameCell,
+    student.lines,
+    student.textColor,
+    Boolean(student.rowBackgroundColor),
+    backgroundColor
+  );
 }
 
 function getStudentLineText_(line) {
@@ -300,19 +347,21 @@ function getStudentLineText_(line) {
   return line.text || '';
 }
 
-function applyStudentLineStyles_(cell, lines, baseColor) {
+function applyStudentLineStyles_(cell, lines, baseColor, forceBaseColor, hiddenColor) {
   const text = cell.editAsText();
   let start = 0;
 
   lines.forEach(function(line) {
     const lineText = getStudentLineText_(line);
     const end = start + lineText.length - 1;
-    const color = (typeof line === 'string' ? '' : line.color) || baseColor || CONFIG.TEXT_COLOR;
+    const color = forceBaseColor
+      ? (baseColor || CONFIG.TEXT_COLOR)
+      : ((typeof line === 'string' ? '' : line.color) || baseColor || CONFIG.TEXT_COLOR);
     const italic = typeof line === 'string' ? false : Boolean(line.italic);
     const hidden = typeof line === 'string' ? false : Boolean(line.hidden);
 
     if (lineText && end >= start) {
-      text.setForegroundColor(start, end, hidden ? '#ffffff' : color);
+      text.setForegroundColor(start, end, hidden ? (hiddenColor || '#ffffff') : color);
       text.setItalic(start, end, italic);
       if (hidden) {
         text.setFontSize(start, end, 1);
