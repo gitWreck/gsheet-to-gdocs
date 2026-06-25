@@ -31,6 +31,7 @@ function onOpen() {
     .addItem('Sync EMCEE Script Now', 'syncStudentTableToDoc')
     .addItem('Sync Slide Deck Now', 'syncSlideDeckToDoc')
     .addItem('Patch All Docs Updated Rows Only', 'patchUpdatedRowsOnly')
+    .addItem('Rebuild All Docs Now', 'rebuildAllStudentDocsToDocs')
     .addItem(getCheckedMenuLabel_('Auto Sync Trigger', isAutoSyncMenuChecked_()), 'toggleAutoSyncTrigger')
     .addSeparator()
     .addItem(getCheckedMenuLabel_('5-Minute Sync Trigger', isTimeSyncMenuChecked_()), 'toggleTimeDrivenSyncTrigger')
@@ -62,6 +63,12 @@ function syncAllStudentDocsToDocs() {
 function patchUpdatedRowsOnly() {
   syncStudentTableToDoc_(createSyncContext_('MANUAL_PATCH', null), {
     forcePatch: true
+  });
+}
+
+function rebuildAllStudentDocsToDocs() {
+  syncStudentTableToDoc_(createSyncContext_('MANUAL_REBUILD', null), {
+    forceRebuild: true
   });
 }
 
