@@ -84,12 +84,14 @@ const CONFIG = {
     DOST_SCHOLARSHIP_AWARDS: 'DOST SCHOLARSHIP AWARDS',
     ORG_AWARDS: 'ORG AWARDS (FOR SLIDE DECK)',
     ADDITIONAL_AWARDS: [
-      'ADDITIONAL AWARDS for EMCEE SCRIPT',
-      'ADDITIONAL AWARDS (FOR EMCEE SCRIPT)'
+      'ADDITIONAL AWARDS for SLIDE DECK and EMCEE SCRIPT',
+      // 'ADDITIONAL AWARDS for EMCEE SCRIPT',
+      // 'ADDITIONAL AWARDS (FOR EMCEE SCRIPT)'
     ],
     SLIDE_DECK_ADDITIONAL_AWARDS: [
-      'ADDITIONAL AWARDS for SLIDE DECK',
-      'ADDITIONAL AWARDS (FOR SLIDE DECK)'
+      'ADDITIONAL AWARDS for SLIDE DECK ONLY',
+      'ADDITIONAL AWARDS for SLIDE DECK and EMCEE SCRIPT',
+      // 'ADDITIONAL AWARDS (FOR SLIDE DECK)'
     ],
     ATTENDANCE_STATUS: ['Attending Recognition', 'Attendance Status', 'Attendance', 'Not Attending'],
     PUBLISH_INFO_CONSENT: 'Allow CFNR & UPLB to publish info about graduation (GForm)',
@@ -126,10 +128,11 @@ const CONFIG = {
     'Gender',
     'Allow CFNR & UPLB to publish info about graduation (GForm)',
     'Offical UPLB/CFNR Awards (Latin Honor/Faculty Award/OSLA/Pahinungod)',
-    'DOST SCHOLARSHIP AWARDS',
-    'ADDITIONAL AWARDS for SLIDE DECK',
+    'ADDITIONAL AWARDS for SLIDE DECK ONLY',
+    'ADDITIONAL AWARDS for  SLIDE DECK and EMCEE SCRIPT',
     'ORG AWARDS (FOR SLIDE DECK)',
-    'ADDITIONAL AWARDS for EMCEE SCRIPT',
+    'DOST SCHOLARSHIP AWARDS',
+    // 'ADDITIONAL AWARDS for EMCEE SCRIPT',
     'Link to Sablay Photo',
     'Attending Recognition',
     'Attendance Status',

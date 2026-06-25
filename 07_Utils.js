@@ -56,6 +56,20 @@ function getValueByConfiguredHeader_(row, headerMap, headerConfig) {
   return '';
 }
 
+function getCombinedValuesByHeaders_(row, headerMap, headerConfig) {
+  const headers = Array.isArray(headerConfig) ? headerConfig : [headerConfig];
+  const values = [];
+
+  for (let i = 0; i < headers.length; i++) {
+    const value = getValueByHeader_(row, headerMap, headers[i]);
+    if (value) {
+      values.push(value);
+    }
+  }
+
+  return values;
+}
+
 function normalizeKey_(value) {
   return String(value || '')
     .toLowerCase()

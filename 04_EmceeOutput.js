@@ -124,7 +124,7 @@ function buildEmceeStudentLines_(row, headerMap, target) {
   const finalAwards = getValueByConfiguredHeader_(row, headerMap, columns.FINAL_AWARDS);
   const dostScholarshipAwards = getValueByConfiguredHeader_(row, headerMap, columns.DOST_SCHOLARSHIP_AWARDS);
   const orgAwards = getValueByConfiguredHeader_(row, headerMap, columns.ORG_AWARDS);
-  const additionalAwards = getValueByConfiguredHeader_(row, headerMap, getAdditionalAwardsColumnForTarget_(target));
+  const additionalAwardsList = getCombinedValuesByHeaders_(row, headerMap, getAdditionalAwardsColumnForTarget_(target));
   let adviser = getValueByConfiguredHeader_(row, headerMap, columns.ADVISER);
   let coAdviser = getValueByConfiguredHeader_(row, headerMap, columns.CO_ADVISER);
   const streamColor = getStreamTextColor_(row, headerMap);
@@ -167,8 +167,10 @@ function buildEmceeStudentLines_(row, headerMap, target) {
     lines.push(createStudentLine_(dostScholarshipAwards));
   }
 
-  if (isTargetColumnVisible_(getTargetKey_(target), 'ADDITIONAL_AWARDS') && additionalAwards) {
-    lines.push(createStudentLine_(additionalAwards));
+  if (isTargetColumnVisible_(getTargetKey_(target), 'ADDITIONAL_AWARDS') && additionalAwardsList.length) {
+    additionalAwardsList.forEach(function(award) {
+      lines.push(createStudentLine_(award));
+    });
   }
 
   if (isTargetColumnVisible_(getTargetKey_(target), 'ORG_AWARDS') && orgAwards) {
