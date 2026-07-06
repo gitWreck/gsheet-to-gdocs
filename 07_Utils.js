@@ -142,7 +142,23 @@ function setBooleanProperty_(key, value) {
   PropertiesService.getDocumentProperties().setProperty(key, value ? 'true' : 'false');
 }
 
+function getSelectedSheetName_() {
+  return PropertiesService.getDocumentProperties().getProperty('SELECTED_SHEET_NAME') || CONFIG.SHEET_NAME;
+}
+
 function getDocTargets_() {
+  const customTargetsJson = PropertiesService.getDocumentProperties().getProperty('TARGETS_CONFIG');
+  if (customTargetsJson) {
+    try {
+      const customTargets = JSON.parse(customTargetsJson);
+      if (customTargets && customTargets.length) {
+        return customTargets;
+      }
+    } catch (e) {
+      Logger.log('Error parsing custom targets: ' + e.message);
+    }
+  }
+
   if (CONFIG.DOC_TARGETS && CONFIG.DOC_TARGETS.length) {
     return CONFIG.DOC_TARGETS;
   }

@@ -36,6 +36,7 @@ function onOpen() {
     .addSeparator()
     .addItem(getCheckedMenuLabel_('5-Minute Sync Trigger', isTimeSyncMenuChecked_()), 'toggleTimeDrivenSyncTrigger')
     .addItem('Refresh Trigger Status', 'refreshTriggerStatus')
+    .addItem('Configure Sync (Sidebar)', 'showSidebarSettings')
     .addSeparator()
     .addSubMenu(columnVisibilityMenu)
     .addSubMenu(nameCaseMenu)

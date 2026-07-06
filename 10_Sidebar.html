@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .section {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: box-shadow 0.2s ease;
+    }
+
+    .section:hover {
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+
+    .section-title {
+      font-size: 15px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #1e293b;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #0f172a;
+      background-color: #ffffff;
+      transition: all 0.2s ease;
+    }
+
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    /* Validation Banner Styles */
+    .validation-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: none;
+      animation: slideDown 0.2s ease-out;
+    }
+
+    .validation-box.valid {
+      background-color: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      display: block;
+    }
+
+    .validation-box.invalid {
+      background-color: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      display: block;
+    }
+
+    .validation-box ul {
+      margin-top: 6px;
+      padding-left: 16px;
+    }
+
+    /* Targets Container */
+    #targets-list {
+      margin-top: 8px;
+    }
+
+    .target-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      position: relative;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .target-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .target-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .delete-target-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 12px;
+      transition: color 0.15s ease;
+      display: flex;
+      align-items: center;
+    }
+
+    .delete-target-btn:hover {
+      color: #ef4444;
+    }
+
+    /* Checklist Columns */
+    .column-options-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 12px;
+      margin-bottom: 8px;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      margin-right: 8px;
+      width: 15px;
+      height: 15px;
+      accent-color: #6366f1;
+    }
+
+    /* Expandable Advanced Options */
+    .advanced-toggle {
+      font-size: 12px;
+      color: #6366f1;
+      cursor: pointer;
+      display: inline-block;
+      margin-top: 10px;
+      font-weight: 500;
+    }
+
+    .advanced-toggle:hover {
+      text-decoration: underline;
+    }
+
+    .advanced-content {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    /* Custom Button Layouts */
+    .btn {
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-primary {
+      background-color: #6366f1;
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(99, 102, 241, 0.2);
+    }
+
+    .btn-primary:hover {
+      background-color: #4f46e5;
+      box-shadow: 0 4px 8px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      border: 1px dashed #cbd5e1;
+      color: #475569;
+      margin-top: 8px;
+    }
+
+    .btn-outline:hover {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    footer {
+      margin-top: 24px;
+      position: sticky;
+      bottom: 0;
+      background-color: #f8fafc;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    /* Animation Utilities */
+    @keyframes slideDown {
+      from { transform: translateY(-10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Loading Spinner Overlay */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      visibility: hidden;
+      opacity: 0;
+      transition: all 0.2s ease;
+    }
+
+    .overlay.show {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #6366f1;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>GDocs Sync Configuration</h1>
+    <p class="subtitle">Set up your source sheet and target documents</p>
+  </header>
+
+  <!-- Sheet Selector Section -->
+  <div class="section">
+    <div class="section-title">Source Sheet</div>
+    <div class="form-group">
+      <label for="sheet-select">Source Sheet Tab</label>
+      <select id="sheet-select" onchange="onSheetChange()">
+        <option value="">Loading sheets...</option>
+      </select>
+    </div>
+    
+    <!-- Validation warning container -->
+    <div id="validation-box" class="validation-box">
+      <span id="validation-message">Checking formatting...</span>
+    </div>
+  </div>
+
+  <!-- Target Documents Section -->
+  <div class="section">
+    <div class="section-title">
+      Target Documents
+    </div>
+    
+    <div id="targets-list">
+      <!-- Generated dynamically -->
+    </div>
+    
+    <button type="button" class="btn btn-outline" onclick="addNewTarget()">
+      + Add Target Document
+    </button>
+  </div>
+
+  <footer>
+    <button type="button" class="btn btn-primary" onclick="saveSettings()">
+      Save Configuration
+    </button>
+  </footer>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay" class="overlay">
+    <div class="spinner"></div>
+  </div>
+
+  <script>
+    // State management
+    let state = {
+      sheetNames: [],
+      selectedSheetName: '',
+      targets: [],
+      validation: { valid: true }
+    };
+
+    // Load data from backend on start
+    document.addEventListener("DOMContentLoaded", function() {
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(function(data) {
+          state = data;
+          populateSheetsDropdown();
+          renderTargets();
+          updateValidationUI();
+          showLoading(false);
+        })
+        .withFailureHandler(function(error) {
+          alert("Error loading config: " + error.message);
+          showLoading(false);
+        })
+        .getSidebarData();
+    });
+
+    // Populate sheet tabs dropdown list
+    function populateSheetsDropdown() {
+      const select = document.getElementById("sheet-select");
+      select.innerHTML = "";
+      
+      state.sheetNames.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.text = name;
+        if (name === state.selectedSheetName) {
+          option.selected = true;
+        }
+        select.appendChild(option);
+      });
+    }
+
+    // Handles sheet drop down changes and triggers validation
+    function onSheetChange() {
+      const select = document.getElementById("sheet-select");
+      const sheetName = select.value;
+      state.selectedSheetName = sheetName;
+      
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(function(valResult) {
+          state.validation = valResult;
+          updateValidationUI();
+          showLoading(false);
+        })
+        .withFailureHandler(function(error) {
+          alert("Error checking sheet: " + error.message);
+          showLoading(false);
+        })
+        .validateSheetFormat(sheetName);
+    }
+
+    // Update the visual validation banner UI
+    function updateValidationUI() {
+      const box = document.getElementById("validation-box");
+      const msg = document.getElementById("validation-message");
+      
+      if (!state.selectedSheetName) {
+        box.className = "validation-box";
+        box.style.display = "none";
+        return;
+      }
+
+      if (state.validation.valid) {
+        box.className = "validation-box valid";
+        msg.innerHTML = "✔ <strong>Format OK!</strong> Sheet has all required columns.";
+      } else {
+        box.className = "validation-box invalid";
+        let listHTML = "❌ <strong>Format Invalid!</strong> Missing required columns:<ul>";
+        state.validation.missingColumns.forEach(col => {
+          listHTML += `<li>${col}</li>`;
+        });
+        listHTML += "</ul>";
+        msg.innerHTML = listHTML;
+      }
+    }
+
+    // Render list of Google Doc target elements dynamically
+    function renderTargets() {
+      const container = document.getElementById("targets-list");
+      container.innerHTML = "";
+      
+      if (state.targets.length === 0) {
+        container.innerHTML = `<p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 10px; margin-bottom: 10px;">No targets configured. Add one below.</p>`;
+        return;
+      }
+
+      state.targets.forEach((target, index) => {
+        const card = document.createElement("div");
+        card.className = "target-card";
+        card.innerHTML = `
+          <div class="target-card-header">
+            <div class="target-card-title">Target #${index + 1}: ${target.name || 'Unnamed'}</div>
+            <button type="button" class="delete-target-btn" onclick="deleteTarget(${index})">
+              🗑 Remove
+            </button>
+          </div>
+          
+          <div class="form-group">
+            <label>Target Name</label>
+            <input type="text" value="${target.name || ''}" oninput="updateTargetProp(${index}, 'name', this.value)" placeholder="e.g., Emcee Script">
+          </div>
+          
+          <div class="form-group">
+            <label>Google Doc ID</label>
+            <input type="text" value="${target.docId || ''}" oninput="updateTargetProp(${index}, 'docId', this.value)" placeholder="Google Doc File ID">
+          </div>
+          
+          <div class="form-group">
+            <label>Output Format</label>
+            <select onchange="updateTargetProp(${index}, 'outputFormat', this.value)">
+              <option value="EMCEE_SCRIPT" ${target.outputFormat === 'EMCEE_SCRIPT' ? 'selected' : ''}>EMCEE_SCRIPT</option>
+              <option value="RAW_TABLE" ${target.outputFormat === 'RAW_TABLE' ? 'selected' : ''}>RAW_TABLE</option>
+            </select>
+          </div>
+
+          <div class="column-options-title">Visible Details</div>
+          <div class="checkbox-grid">
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showPhonetic ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showPhonetic', this.checked)">
+              Phonetic spelling
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showStream ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showStream', this.checked)">
+              Stream Name
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showHonor ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showHonor', this.checked)">
+              Academic Honors
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showAdviser ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showAdviser', this.checked)">
+              Main Adviser
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showCoAdviser ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showCoAdviser', this.checked)">
+              Co-adviser(s)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showFinalAwards ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showFinalAwards', this.checked)">
+              Official UPLB/CFNR Awards
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showDostScholarshipAwards ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showDostScholarshipAwards', this.checked)">
+              DOST Scholarship Awards
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showOrgAwards ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showOrgAwards', this.checked)">
+              Org Awards
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" ${target.showAdditionalAwards ? 'checked' : ''} onchange="updateTargetProp(${index}, 'showAdditionalAwards', this.checked)">
+              Additional Awards
+            </label>
+            <label class="checkbox-label" style="border-top: 1px solid #f1f5f9; padding-top: 4px; margin-top: 4px; color: #4338ca;">
+              <input type="checkbox" ${target.privateRowHighlight ? 'checked' : ''} onchange="updateTargetProp(${index}, 'privateRowHighlight', this.checked)">
+              Highlight Private Rows
+            </label>
+          </div>
+
+          <div class="advanced-toggle" onclick="toggleAdvanced(${index})">Toggle Advanced Settings</div>
+          <div id="advanced-${index}" class="advanced-content">
+            <div class="form-group">
+              <label>Start Marker</label>
+              <input type="text" value="${target.startMarker || ''}" oninput="updateTargetProp(${index}, 'startMarker', this.value)">
+            </div>
+            <div class="form-group">
+              <label>End Marker</label>
+              <input type="text" value="${target.endMarker || ''}" oninput="updateTargetProp(${index}, 'endMarker', this.value)">
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Toggle advanced section
+    function toggleAdvanced(index) {
+      const div = document.getElementById(`advanced-${index}`);
+      if (div.style.display === "block") {
+        div.style.display = "none";
+      } else {
+        div.style.display = "block";
+      }
+    }
+
+    // Update property of specific target config
+    function updateTargetProp(index, prop, value) {
+      state.targets[index][prop] = value;
+    }
+
+    // Add empty target configuration template
+    function addNewTarget() {
+      state.targets.push({
+        key: '',
+        name: 'New GDoc Target',
+        docId: '',
+        outputFormat: 'EMCEE_SCRIPT',
+        startMarker: '{{STUDENT_TABLE_START}}',
+        endMarker: '{{STUDENT_TABLE_END}}',
+        showPhonetic: false,
+        showStream: false,
+        showHonor: true,
+        showAdviser: true,
+        showCoAdviser: true,
+        showFinalAwards: true,
+        showDostScholarshipAwards: true,
+        showOrgAwards: false,
+        showAdditionalAwards: true,
+        privateRowHighlight: true
+      });
+      renderTargets();
+    }
+
+    // Delete target at index
+    function deleteTarget(index) {
+      state.targets.splice(index, 1);
+      renderTargets();
+    }
+
+    // Save configurations back to server
+    function saveSettings() {
+      if (!state.selectedSheetName) {
+        alert("Select source sheet before saving.");
+        return;
+      }
+
+      if (!state.validation.valid) {
+        alert("Cannot save settings! The sheet format is invalid. Ensure the selected sheet tab has required columns: Sync ID, Fullname, Degree, and Term.");
+        return;
+      }
+
+      // Check if target names or docIds are empty
+      for (let i = 0; i < state.targets.length; i++) {
+        if (!state.targets[i].name.trim()) {
+          alert(`Target #${i+1} must have a name.`);
+          return;
+        }
+        if (!state.targets[i].docId.trim()) {
+          alert(`Target #${i+1} must have a Google Doc ID.`);
+          return;
+        }
+      }
+
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(function(response) {
+          showLoading(false);
+          if (response.success) {
+            google.script.host.close();
+          } else {
+            alert("Error saving: " + response.error);
+          }
+        })
+        .withFailureHandler(function(error) {
+          alert("Server error: " + error.message);
+          showLoading(false);
+        })
+        .saveSidebarSettings({
+          sheetName: state.selectedSheetName,
+          targets: state.targets
+        });
+    }
+
+    // Loading indicator toggler
+    function showLoading(show) {
+      const overlay = document.getElementById("loading-overlay");
+      if (show) {
+        overlay.classList.add("show");
+      } else {
+        overlay.classList.remove("show");
+      }
+    }
+  </script>
+</body>
+</html>

@@ -4,9 +4,10 @@ function getStudentData_() {
     throw new Error('No active spreadsheet found. Run this from the source Google Sheet.');
   }
 
-  const sheet = spreadsheet.getSheetByName(CONFIG.SHEET_NAME);
+  const sheetName = getSelectedSheetName_();
+  const sheet = spreadsheet.getSheetByName(sheetName);
   if (!sheet) {
-    throw new Error('Missing sheet tab: "' + CONFIG.SHEET_NAME + '".');
+    throw new Error('Missing sheet tab: "' + sheetName + '".');
   }
 
   const lastRow = Math.max(sheet.getLastRow(), 1);
